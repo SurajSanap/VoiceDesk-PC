@@ -1,0 +1,241 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+
+// Optional local dictation. Output is editable text, never a command or approval.
+public static class Whisper
+{
+    static readonly string Folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "whisper");
+    static readonly string[] Languages = "auto en hi mr es fr de it ja zh ko pt ta te bn gu ur".Split(' ');
+    const string Model = "ggml-base.bin";
+    const string ModelHash = "60ED5BC3DD14EEA856493D334349B405782DDCAF0028D4B5DF4088345FBA2EFE";
+    const string BinaryHash = "619BFBED4EAC40A3EA14E45DE7BEC8A81C84E2ADD3D2CFE3F63CF562E711A740";
+    static readonly string[] Binaries = {
+        "ggml-base.dll", "ggml-cpu-alderlake.dll", "ggml-cpu-cannonlake.dll", "ggml-cpu-cascadelake.dll",
+        "ggml-cpu-haswell.dll", "ggml-cpu-icelake.dll", "ggml-cpu-sandybridge.dll", "ggml-cpu-skylakex.dll",
+        "ggml-cpu-sse42.dll", "ggml-cpu-x64.dll", "ggml.dll", "whisper-cli.exe", "whisper.dll"
+    };
+
+    public static bool Available
+    {
+        get { return Environment.Is64BitOperatingSystem && Exists(Model) && Binaries.All(Exists); }
+    }
+
+    static bool Exists(string name) { return File.Exists(Path.Combine(Folder, name)); }
+
+    static string Digest(Stream stream)
+    {
+        using (var hash = SHA256.Create())
+            return BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "");
+    }
+
+    static string FileDigest(string name)
+    {
+        using (var stream = File.OpenRead(Path.Combine(Folder, name))) return Digest(stream);
+    }
+
+    // Verify the model and exact native bundle before opening the mic. ggml discovers CPU DLLs dynamically.
+    static void Verify(string language)
+    {
+        if (!Languages.Contains(language)) throw new ArgumentException("Unsupported dictation language.");
+        if (!Available) throw new InvalidOperationException("Install the optional Whisper pack first.");
+        if (Directory.GetFileSystemEntries(Folder).Length != Binaries.Length + 3 ||
+            !Exists("LICENSE-openai.txt") || !Exists("LICENSE-whisper-cpp.txt") ||
+            FileDigest(Model) != ModelHash)
+            throw new InvalidDataException("Unexpected Whisper pack contents. Reinstall in an empty directory.");
+        string manifest = String.Join("|", Binaries.Select(FileDigest));
+        using (var stream = new MemoryStream(Encoding.ASCII.GetBytes(manifest)))
+            if (Digest(stream) != BinaryHash) throw new InvalidDataException("Whisper file verification failed.");
+    }
+
+    public static Task<string> TranscribeAsync(string language, IProgress<int> levels, CancellationToken token)
+    {
+        return Task.Run(() => {
+            Verify(language);
+            token.ThrowIfCancellationRequested();
+            var wav = Record(levels, token);
+            if (levels != null) levels.Report(-1);
+            return wav == null ? null : Run(wav, language, token);
+        }, token);
+    }
+
+    // Test the same recognizer using locally synthesized, in-memory WAV fixtures.
+    internal static string FromSample(byte[] wav, string language, CancellationToken token)
+    {
+        Verify(language);
+        return Run(wav, language, token);
+    }
+
+    static string Run(byte[] wav, string language, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var info = new ProcessStartInfo {
+            FileName = Path.Combine(Folder, "whisper-cli.exe"),
+            WorkingDirectory = Folder,
+            Arguments = "-m " + Model + " -l " + language + " -ng -np -nt -sns -t 4 -otxt -of - -",
+            UseShellExecute = false, CreateNoWindow = true,
+            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8
+        };
+        info.EnvironmentVariables.Remove("GGML_BACKEND_PATH");
+        using (var process = Process.Start(info))
+        using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
+        {
+            timeout.CancelAfter(45000);
+            using (timeout.Token.Register(() => {
+                try { if (!process.HasExited) process.Kill(); }
+                catch (InvalidOperationException) { }
+                catch (System.ComponentModel.Win32Exception) { }
+            }))
+            {
+                var output = process.StandardOutput.ReadToEndAsync();
+                process.BeginErrorReadLine();
+                try
+                {
+                    using (var pipe = process.StandardInput.BaseStream) pipe.Write(wav, 0, wav.Length);
+                }
+                catch (IOException) { /* A failed or canceled child can close the pipe early. */ }
+                if (!process.WaitForExit(47000)) throw new TimeoutException("Whisper took too long.");
+                token.ThrowIfCancellationRequested();
+                if (timeout.IsCancellationRequested) throw new TimeoutException("Whisper took too long.");
+                if (process.ExitCode != 0) throw new InvalidOperationException("The local speech engine failed.");
+                string text = Regex.Replace(output.GetAwaiter().GetResult(), @"\s+", " ").Trim();
+                if (text.Length > 400) throw new InvalidDataException("Please dictate a shorter phrase.");
+                return text.Length == 0 ? null : text;
+            }
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential, Pack = 2)]
+    struct Format
+    {
+        public ushort Type, Channels;
+        public uint Rate, BytesPerSecond;
+        public ushort Align, Bits, Extra;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct Header
+    {
+        public IntPtr Data;
+        public uint Size, Recorded;
+        public UIntPtr User;
+        public uint Flags, Loops;
+        public IntPtr Next, Reserved;
+    }
+
+    [DllImport("winmm.dll")] static extern uint waveInOpen(out IntPtr handle, uint device, ref Format format,
+        IntPtr callback, IntPtr context, uint flags);
+    [DllImport("winmm.dll")] static extern uint waveInPrepareHeader(IntPtr handle, IntPtr header, int size);
+    [DllImport("winmm.dll")] static extern uint waveInUnprepareHeader(IntPtr handle, IntPtr header, int size);
+    [DllImport("winmm.dll")] static extern uint waveInAddBuffer(IntPtr handle, IntPtr header, int size);
+    [DllImport("winmm.dll")] static extern uint waveInStart(IntPtr handle);
+    [DllImport("winmm.dll")] static extern uint waveInReset(IntPtr handle);
+    [DllImport("winmm.dll")] static extern uint waveInClose(IntPtr handle);
+
+    static void Check(uint result)
+    {
+        if (result != 0) throw new InvalidOperationException("Check microphone access and the default input device.");
+    }
+
+    const int Block = 3200; // 100 ms of 16 kHz mono PCM, signed 16-bit.
+    static readonly int HeaderSize = Marshal.SizeOf(typeof(Header));
+
+    internal static int Level(byte[] samples)
+    {
+        double power = 0;
+        for (int i = 0; i < samples.Length; i += 2)
+        {
+            int value = BitConverter.ToInt16(samples, i);
+            power += (double)value * value;
+        }
+        return Math.Min(100, (int)(Math.Sqrt(power / (samples.Length / 2)) / 32));
+    }
+
+    static byte[] Record(IProgress<int> levels, CancellationToken token)
+    {
+        var format = new Format { Type = 1, Channels = 1, Rate = 16000, BytesPerSecond = 32000, Align = 2, Bits = 16 };
+        IntPtr device;
+        var buffers = new IntPtr[4];
+        int prepared = 0;
+        Check(waveInOpen(out device, UInt32.MaxValue, ref format, IntPtr.Zero, IntPtr.Zero, 0));
+        try
+        {
+            for (int i = 0; i < buffers.Length; i++)
+            {
+                var ptr = buffers[i] = Marshal.AllocHGlobal(HeaderSize + Block);
+                Marshal.StructureToPtr(new Header { Data = IntPtr.Add(ptr, HeaderSize), Size = Block }, ptr, false);
+                Check(waveInPrepareHeader(device, ptr, HeaderSize));
+                prepared++;
+                Check(waveInAddBuffer(device, ptr, HeaderSize));
+            }
+            token.ThrowIfCancellationRequested();
+            Check(waveInStart(device));
+            var watch = Stopwatch.StartNew();
+            using (var audio = new MemoryStream())
+            {
+                var chunk = new byte[Block];
+                int speech = 0, quiet = 0, index = 0;
+                while (watch.ElapsedMilliseconds < 12000 && index < 120)
+                {
+                    token.ThrowIfCancellationRequested();
+                    IntPtr ptr = buffers[index % buffers.Length];
+                    Header header = (Header)Marshal.PtrToStructure(ptr, typeof(Header));
+                    if ((header.Flags & 1) == 0) { token.WaitHandle.WaitOne(15); continue; }
+                    if (header.Recorded != Block) throw new InvalidDataException("Audio device stopped.");
+                    Marshal.Copy(header.Data, chunk, 0, Block);
+                    Check(waveInAddBuffer(device, ptr, HeaderSize));
+                    index++;
+                    audio.Write(chunk, 0, Block);
+                    int level = Level(chunk);
+                    if (levels != null) levels.Report(level);
+                    if (level >= 4) { speech++; quiet = 0; }
+                    else quiet++;
+                    if (speech >= 2 && quiet >= 13) break;
+                }
+                token.ThrowIfCancellationRequested();
+                return speech < 2 ? null : Wave(audio.ToArray());
+            }
+        }
+        finally
+        {
+            waveInReset(device);
+            for (int i = 0; i < buffers.Length; i++)
+            {
+                // Never free a native buffer still owned by a driver.
+                if (i < prepared && waveInUnprepareHeader(device, buffers[i], HeaderSize) != 0) continue;
+                if (buffers[i] != IntPtr.Zero) Marshal.FreeHGlobal(buffers[i]);
+            }
+            waveInClose(device);
+        }
+    }
+
+    internal static byte[] Wave(byte[] pcm)
+    {
+        using (var stream = new MemoryStream())
+        using (var writer = new BinaryWriter(stream))
+        {
+            writer.Write(Encoding.ASCII.GetBytes("RIFF"));
+            writer.Write(36 + pcm.Length);
+            writer.Write(Encoding.ASCII.GetBytes("WAVEfmt "));
+            writer.Write(16);
+            writer.Write((short)1);
+            writer.Write((short)1);
+            writer.Write(16000);
+            writer.Write(32000);
+            writer.Write((short)2);
+            writer.Write((short)16);
+            writer.Write(Encoding.ASCII.GetBytes("data"));
+            writer.Write(pcm.Length);
+            writer.Write(pcm);
+            return stream.ToArray();
+        }
+    }
+}
