@@ -2,7 +2,9 @@
 
 A Windows assistant for people who want to control desktop apps by voice and see exactly what will happen first. Our first workflow is preparing an alarm in Windows Clock for the user to save.
 
-**Windows 0.2 preview** · Local speech, saved routines, focus timers and one-time approvals. Core commands need no cloud keys, background listener, telemetry or administrator access.
+**Windows 0.3 preview** · Local speech, saved routines, focus timers and one-time approvals. Core commands need no cloud keys, background listener, telemetry or administrator access.
+
+![VoiceDesk showing a two-step plan before approval](docs/voicedesk.png)
 
 ## Run from source
 
@@ -17,7 +19,14 @@ cd VoiceDesk-PC
 
 If another copy is open, build alongside it with `.\build.ps1 -Preview -Test` and run `.\bin\preview\VoiceDesk.exe`.
 
-Type and press Enter or choose **Listen once** for a single command (up to ten seconds). **Hey VoiceDesk** starts a foreground listening window of up to one minute. Say “Hey Voice Desk what time is it” as one utterance. Say “cancel” during capture or press Escape. Changing windows cancels capture. The wake session ends after one accepted phrase. This is a grammar match and can mishear background audio.
+## Talk to VoiceDesk
+
+* **Click the orb** or press **Ctrl + Space** in VoiceDesk. Wait for “Listening” and speak. Repeat unclear commands within 15 seconds. Type and press Enter for a silent alternative.
+* **Hey VoiceDesk** starts a 60-second foreground session. Say “Hey Voice Desk what time is it” together or say “Hey Voice Desk”, pause, then ask within ten seconds. The overall deadline still applies. The first accepted command ends capture.
+* **Dictate** transcribes one free-form phrase locally for up to 15 seconds. It only fills the command box. Check the words before using Review or AI proposal. Dictation can be less reliable than command mode.
+* **Stop** with Escape, Ctrl + Space or the orb. In command and wake modes you can also say “cancel” or “stop listening”. Switching windows cancels capture. Background voices can trigger a match.
+
+The meter shows input level, not recognition accuracy. Live words are provisional. If the meter stays near zero, check Windows Settings → System → Sound → Input, the mute switch and microphone permissions. The recognizer uses the default recording device.
 
 Voice queries for time and date run locally on recognition. Other commands populate the plan. Correct mistakes and choose **Review** to approve the exact list once. **Speak results** reads outcomes aloud using the installed voice. Leave it off in shared spaces.
 
@@ -36,10 +45,10 @@ Voice queries for time and date run locally on recognition. Other commands popul
 ## Build a routine
 
 1. Type **open notepad then start a 25 minute timer**. Inspect the numbered plan without executing it.
-2. Enter **study time** in the routine name box and choose **Save routine**. Select the name later to edit or delete it.
+2. Choose **Routines**, enter **study time** in the routine name box and choose **Save routine**. Select the name later to edit or delete it.
 3. Say **run study time** with Listen once or **Hey Voice Desk run study time** in wake mode. Review and approve. Keep VoiceDesk open for the timer. A system sound and status indicate expiry. Use **Cancel timer** to end it early.
 
-Join up to five distinct typed actions with “then” or “and”. Voice accepts a single command or saved routine. Put any alarm last. A running timer blocks a second timer plan. A failed step stops remaining work. Completed launches and timers remain in effect. App launches report requests, not proof of readiness.
+Join up to five distinct typed actions with “then” or “and”. Voice accepts single commands, saved routines and two-step phrases such as “open notepad then start a twenty five minute timer”. The first spoken step must open Notepad, Calculator or Clock. Try “wake me up at seven AM”, “please launch Notepad” or “set a timer for twenty minutes”. Put any alarm last. A running timer blocks a second timer plan. A failed step stops remaining work. Completed launches and timers remain in effect. App launches report requests, not proof of readiness.
 
 Save up to 20 routines with names of 1–4 English words (32 characters maximum). Explicitly saved steps are stored in plain text in %LOCALAPPDATA%\VoiceDesk\routines.txt. Avoid private names. Use one editor at a time. No audio or activity history is written to disk.
 

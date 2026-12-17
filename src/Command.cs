@@ -12,6 +12,7 @@ public sealed class Command
 
     public static readonly string[] Hours = "one two three four five six seven eight nine ten eleven twelve".Split(' ');
     public static readonly string[] Simple = { "open clock", "open calculator", "what time is it", "open notepad", "what day is it" };
+    public static readonly string[] More = { "launch clock", "launch calculator", "tell me the time", "launch notepad", "what is the date" };
     public static readonly string[] Numbers = BuildNumbers();
 
     static string[] BuildNumbers()
@@ -29,6 +30,11 @@ public sealed class Command
     {
         if (String.IsNullOrWhiteSpace(text) || text.Length > 100) return null;
         string s = Regex.Replace(text.Trim().ToLowerInvariant(), @"\s+", " ");
+        if (s.StartsWith("please ", StringComparison.Ordinal)) s = s.Substring(7);
+        int alias = Array.IndexOf(More, s);
+        if (alias >= 0) s = Simple[alias];
+        s = Regex.Replace(s, @"^set (?:a )?timer for (.+) minutes?$", "start a $1 minute timer");
+        s = Regex.Replace(s, @"^(?:wake me up at|set alarm for) ", "set an alarm for ");
         if (s == Simple[0]) return new Command(Operation.Clock);
         if (s == Simple[1]) return new Command(Operation.Calculator);
         if (s == Simple[2] || s == Simple[2]+"?") return new Command(Operation.Time);

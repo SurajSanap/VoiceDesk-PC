@@ -4,7 +4,7 @@ Use [private vulnerability reporting](https://github.com/SurajSanap/VoiceDesk-PC
 
 ## Trust boundaries
 
-* Local date, time and previews may run automatically. Microphone use requires an explicit one-shot or 60-second foreground wake request and Windows access. Use Windows privacy settings to revoke it. Never request elevation or firewall exceptions. Spoken feedback can disclose results to people nearby.
+* Local date, time and previews may run automatically. Microphone use requires an explicit foreground request and Windows access. Command and dictation sessions last up to 15 seconds, wake sessions up to 60. Dictation never dispatches or uploads automatically. Use Windows privacy settings to revoke access. Never request elevation or firewall exceptions. Spoken feedback and live captions can disclose information to people nearby.
 * Saved routines are plain text in the local user profile. Treat them as untrusted. Reparse the full list and confirm non-query plans on each use. The only file feature is this fixed settings file. No custom executable, arguments or nested routines.
 * Require approval for each fixed app launch or Clock draft. Leave saving to the user. Audio from a nearby speaker can impersonate the user. Voice and recognition confidence are never authorization.
 * The only network feature is the optional AI proposal dialog. It sends a visible prompt and a personal API key to the selected fixed HTTPS endpoint after Send once. No background uploads. Never put a shared application key in a desktop build. Keys are transient managed strings and cannot be guaranteed erased from memory. Provider retention, billing and network metadata are outside the app's control. Cancel cannot retract sent data.
