@@ -2,7 +2,7 @@
 
 A Windows assistant for people who want to control desktop apps by voice and see exactly what will happen first. Our first workflow is preparing an alarm in Windows Clock for the user to save.
 
-**Windows 0.2 preview** · Local speech, saved routines, focus timers and one-time approvals. No cloud keys, background listener, telemetry or administrator access required.
+**Windows 0.2 preview** · Local speech, saved routines, focus timers and one-time approvals. Core commands need no cloud keys, background listener, telemetry or administrator access.
 
 ## Run from source
 
@@ -46,6 +46,12 @@ Save up to 20 routines with names of 1–4 English words (32 characters maximum)
 **An alarm is only created when you choose Save in Clock.** Check the actual time, AM/PM, repeat settings and sound first. No dates or recurrence commands. Avoid editing Clock during automation. Stop is cooperative and cannot undo work or interrupt a hung Windows call. If focus moved to Clock, cancel its draft there.
 
 The experimental draft adapter expects an English Clock window hosted by ApplicationFrameHost and specific accessibility IDs. Tested on Clock 11.2610.8.0 with 24-hour display. Other hosts, locales, updates or existing dialogs can prevent verification. If it fails, inspect Clock for a partial draft, cancel it and add the alarm manually. Check sleep and notification settings before relying on alerts.
+
+## Optional AI proposals
+
+Type a request such as “I want to take notes for twenty minutes” and choose **AI proposal**. Inspect the full prompt, choose OpenAI or Google Gemini, enter a personal API key for that provider and choose **Send once**. This is a cloud request and may cost money. Never paste credentials into the command box.
+
+The provider can propose only the same local commands listed above. Review the steps carefully. **Send once** does not authorize execution. Save a useful proposal as a local routine to reuse it offline. No live API keys are used in tests. Provider availability and end-to-end responses are unverified. See [integration details](docs/integrations.md).
 
 ## Validation and roadmap
 

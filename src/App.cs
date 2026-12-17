@@ -17,6 +17,7 @@ public sealed class App : Form
     readonly Button save = new Button { Text = "Save &routine" };
     readonly Button remove = new Button { Text = "&Delete routine" };
     readonly Button cancelTimer = new Button { Text = "Cancel &timer", Enabled = false };
+    readonly Button suggest = new Button { Text = "AI &proposal..." };
     readonly CheckBox speak = new CheckBox { Text = "Speak results", AutoSize = true };
     readonly Label mic = new Label { Text = "Microphone off", AutoSize = true };
     readonly Label timer = new Label { Text = "No timer running", AutoSize = true };
@@ -55,7 +56,8 @@ public sealed class App : Form
         for (int i = 0; i < layout.RowCount; i++)
             layout.RowStyles.Add(i == 7 || i == 9 ? new RowStyle(SizeType.Percent, 50) : new RowStyle(SizeType.AutoSize));
         Controls.Add(layout);
-        Add(layout, mic, 0, 0, 3);
+        Add(layout, mic, 0, 0, 2);
+        Add(layout, suggest, 2, 0, 1);
         Add(layout, speak, 3, 0, 1);
         Row(layout, "Type steps with 'then' or speak one command. Hey VoiceDesk listens for up to 60 seconds.", 1);
         Add(layout, input, 0, 2, 4);
@@ -89,6 +91,7 @@ public sealed class App : Form
         names.SelectionChangeCommitted += delegate { input.Text = routines.Get((string)names.SelectedItem); };
         save.Click += delegate { Edit(false); };
         remove.Click += delegate { Edit(true); };
+        suggest.Click += async delegate { await Propose(); };
         run.Click += async delegate { await Review(); };
         listen.Click += async delegate { await CaptureVoice(false); };
         wake.Click += async delegate { await CaptureVoice(true); };
@@ -207,7 +210,7 @@ public sealed class App : Form
     CancellationToken Begin(string message)
     {
         active = new CancellationTokenSource();
-        input.Enabled = run.Enabled = listen.Enabled = wake.Enabled = speak.Enabled = false;
+        input.Enabled = run.Enabled = listen.Enabled = wake.Enabled = speak.Enabled = suggest.Enabled = false;
         names.Enabled = save.Enabled = remove.Enabled = false;
         stop.Enabled = true;
         stop.Focus();
@@ -221,7 +224,7 @@ public sealed class App : Form
         active = null;
         if (IsDisposed) return;
         stop.Enabled = false;
-        input.Enabled = listen.Enabled = wake.Enabled = speak.Enabled = true;
+        input.Enabled = listen.Enabled = wake.Enabled = speak.Enabled = suggest.Enabled = true;
         names.Enabled = save.Enabled = remove.Enabled = routines != null;
         input.Focus();
         UpdatePlan();
@@ -262,6 +265,43 @@ public sealed class App : Form
             End();
         }
         if (query && !IsDisposed) await Review();
+    }
+
+    async Task Propose()
+    {
+        if (active != null) return;
+        if (String.IsNullOrWhiteSpace(input.Text) || Array.Exists(input.Text.ToCharArray(), Char.IsControl))
+        {
+            status.Text = "Type a single-line request first, for example: help me take notes for 20 minutes.";
+            return;
+        }
+        Planner request;
+        string key;
+        using (var dialog = new ProposalDialog(input.Text))
+        {
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            request = dialog.Request;
+            key = dialog.TakeKey();
+        }
+        var token = Begin("Waiting for " + request.Model + ". Stop cancels waiting, not data already sent.");
+        try
+        {
+            string source = await request.Suggest(key, token);
+            if (token.IsCancellationRequested || IsDisposed) return;
+            input.Text = source;
+            status.Text = "AI proposal only. Check every step and time before choosing Review.";
+        }
+        catch (Exception)
+        {
+            if (!IsDisposed) status.Text = token.IsCancellationRequested ? "AI request canceled." :
+                "No usable plan. Check your key, access, network or wording. No action was run.";
+        }
+        finally
+        {
+            key = null;
+            if (!IsDisposed && token.IsCancellationRequested) status.Text = "AI request canceled.";
+            End();
+        }
     }
 
     async Task Review()

@@ -1,4 +1,16 @@
-# Integration proposal • no plugin loader in the MVP
+# AI proposals and future connectors
+
+## Implemented preview
+
+The optional planner uses the [OpenAI Responses API](https://developers.openai.com/api/docs/guides/text) with [GPT-4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini) or [Google generateContent](https://ai.google.dev/api/generate-content) with [Gemini 3.6 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash). Only synthetic responses have been tested. Accounts, model access and fees vary. This does not connect to a signed-in ChatGPT or Gemini desktop session.
+
+One request sends the displayed instructions, random response ID and current command text to the chosen provider. An API key goes in the authorization header or Google API key header. OpenAI requests specify store=false. No cookies, redirects, attachments, background calls or automatic retries. Timeout is 30 seconds. The client rejects responses over 64 KiB. Any failure leaves local operation available.
+
+Expect one completed text result matching a single-use request ID. Extra candidates, incomplete results, stale IDs and invalid commands fail closed. The ID correlates responses and grants no authority. The model receives no action tools. Accepted text goes back into the editable command field and follows the normal preview and approval path. A syntactically valid plan can still misunderstand the user.
+
+## Future work
+
+No executable plugin loader ships in this preview. The following describes a possible extension protocol.
 
 | Official surface | Proposed use and boundary |
 | --- | --- |
