@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Speech.Synthesis;
+using System.Threading;
+using System.Threading.Tasks;
 
 class Tests
 {
@@ -24,29 +26,80 @@ class Tests
         Check(Command.Parse("set an alarm for seven AM").Target == "07:00", "spoken");
         Check(Command.Parse("open calculator").Kind == Operation.Calculator, "calculator");
         Check(Command.Parse("OPEN  CLOCK").Kind == Operation.Clock, "clock");
-        foreach (string phrase in new[] { "open clock", "open calculator", "set an alarm for 7 AM" })
+        Check(Command.Parse("set an alarm for seven oh five AM").Target == "07:05", "oh five");
+        Check(Command.Parse("set an alarm for seven thirty five PM").Target == "19:35", "thirty five");
+        for (int i = 1; i <= 60; i++)
+            Check(Command.Parse("start a " + Command.Numbers[i] + " minute timer").Target == i.ToString(), "timer");
+        foreach (string bad in new[] { "start a 61 minute timer", "start a zero minute timer",
+            "set an alarm for seven sixty AM", "set an alarm for seven oh ten AM",
+            "open notepad then open cmd", "open clock then open clock",
+            "set an alarm for 7 PM then open clock", "run study time", "open clock and ",
+            "open calculator then open clock then open notepad then what time is it then what day is it then start a 2 minute timer" })
+            Check(Plan.Parse(bad) == null, bad);
+        var none = CancellationToken.None;
+        Action<string> report = s => {};
+        foreach (string phrase in new[] { "open clock", "open calculator", "set an alarm for 7 AM",
+            "open notepad then start a 25 minute timer" })
         {
-            var c = Command.Parse(phrase);
+            var plan = Plan.Parse(phrase);
             int calls = 0;
-            c.Execute(q => false, x => { calls++; return ""; });
+            Func<Command,Task<string>> dispatch = x => { calls++; return Task.FromResult("ok"); };
+            plan.Run(q => false, dispatch, report, none).Wait();
             Check(calls == 0, "denied");
-            c.Execute(q => c.Target == null || q.Contains(c.Target), x => { calls++; return ""; });
-            Check(calls == 1, "approved once");
+            int approvals = 0;
+            plan.Run(q => { approvals++; return q == plan.Preview; }, dispatch, report, none).Wait();
+            Check(approvals == 1 && calls == (plan.HasTimer ? 2 : 1), "approved once");
         }
-        Check(Command.Parse("what time is it?").Execute(null, null).Length > 0, "local time");
+        Check(Plan.Parse("what time is it?").Run(null, null, report, none).Result.Length > 0, "local time");
+        var chain = Plan.Parse("open calculator and then open notepad and open clock");
+        int attempts = 0;
+        var result = chain.Run(q => true, x => {
+            if (++attempts == 2) throw new ClockException("busy");
+            return Task.FromResult("first");
+        }, report, none).Result;
+        Check(attempts == 2 && result.Contains("first") && result.Contains("busy"), "partial failure");
+        using (var cancel = new CancellationTokenSource())
+        {
+            attempts = 0;
+            chain.Run(q => true, x => { attempts++; cancel.Cancel(); return Task.FromResult("ok"); },
+                report, cancel.Token).Wait();
+            Check(attempts == 1, "cancel before second step");
+        }
+        string file = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".txt");
+        try
+        {
+            var store = new Routines(file);
+            store.Change("study time", "open notepad then start a 25 minute timer");
+            Check(new Routines(file).Get("study time") == store.Get("study time"), "reload");
+            store.Change("study time", "open clock");
+            Check(new Routines(file).Get("study time") == "open clock", "replace");
+            store.Change("study time", null);
+            Check(new Routines(file).Names.Length == 0, "delete");
+            File.WriteAllText(file, "bad=open cmd");
+            try { new Routines(file); Check(false, "bad routine accepted"); }
+            catch (InvalidDataException) { Check(true, "bad routine blocked"); }
+        }
+        finally { if (File.Exists(file)) File.Delete(file); }
+        Check(Voice.Decode("open clock", 1, true) == null, "missing wake");
+        Check(Voice.Decode("hey voice desk open clock", .5f, true) == null, "low score");
+        Check(Voice.Decode("cancel", .9f, true) == "cancel", "cancel");
+        Check(Voice.Decode("hey voice desk open clock", .9f, true) == "open clock", "wake");
         if (args.Length > 0 && args[0] == "True")
         {
-            using (var engine = Voice.Create())
+            foreach (string phrase in new[] { "open calculator", "set an alarm for seven thirty five PM",
+                "hey voice desk what time is it", "hey voice desk run study time", "start a twenty five minute timer", "cancel" })
+            using (var engine = Voice.Create(phrase.StartsWith("hey"), new[] { "study time" }))
             using (var synth = new SpeechSynthesizer())
             using (var stream = new MemoryStream())
             {
                 synth.SetOutputToWaveStream(stream);
-                synth.Speak("open calculator");
+                synth.Speak(phrase);
                 synth.SetOutputToNull();
                 stream.Position = 0;
                 engine.SetInputToWaveStream(stream);
                 var r = engine.Recognize();
-                Check(r != null && r.Confidence >= 0.65f && Command.Parse(r.Text).Kind == Operation.Calculator, "speech");
+                Check(r != null && Voice.Decode(r.Text, r.Confidence, phrase.StartsWith("hey")) ==
+                    phrase.ToLowerInvariant().Replace("hey voice desk ", ""), "speech: " + phrase);
             }
         }
         Console.WriteLine("{0} checks passed", count);

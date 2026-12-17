@@ -64,18 +64,19 @@ public static class Desktop
     public static string Run(Command command, CancellationToken stop)
     {
         stop.ThrowIfCancellationRequested();
-        if (command.Kind == Operation.Calculator)
+        if (command.Kind == Operation.Calculator || command.Kind == Operation.Notepad)
         {
-            Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "calc.exe"))
+            string exe = command.Kind == Operation.Calculator ? "calc.exe" : "notepad.exe";
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, exe))
                 { UseShellExecute = false });
-            return "Calculator launch requested.";
+            return command.Kind + " launch requested.";
         }
         if (command.Kind != Operation.Alarm && command.Kind != Operation.Clock)
             throw new InvalidOperationException();
         // URI activation can dismiss an unsaved flyout before the post-launch check.
         var existing = Window();
         if (existing != null && Find(existing, "EditFlyout") != null)
-            return "Finish the existing Clock dialog first.";
+            throw new ClockException("Finish the existing Clock dialog first.");
         stop.ThrowIfCancellationRequested();
         Process.Start(new ProcessStartInfo("ms-clock:") { UseShellExecute = true });
         if (command.Kind == Operation.Clock) return "Clock launch requested.";
@@ -83,12 +84,12 @@ public static class Desktop
         var window = WaitFor(Window, stop);
         var tab = WaitFor(() => Find(window, "AlarmButton"), stop);
         if (Find(window, "EditFlyout") != null)
-            return "Finish the existing Clock dialog first.";
+            throw new ClockException("Finish the existing Clock dialog first.");
         stop.ThrowIfCancellationRequested();
         ((SelectionItemPattern)tab.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
         var add = WaitFor(() => Find(window, "AddAlarmButton"), stop);
         if (!add.Current.IsEnabled || Find(window, "EditFlyout") != null)
-            return "Clock is busy. Check the existing dialog.";
+            throw new ClockException("Clock is busy. Check the existing dialog.");
         stop.ThrowIfCancellationRequested();
         ((InvokePattern)add.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
         var dialog = WaitFor(() => Find(window, "EditFlyout"), stop);
@@ -100,7 +101,12 @@ public static class Desktop
         DateTimeOffset read;
         if (!DateTimeOffset.TryParse(time.Current.Value, out read)
             || read.ToString("HH:mm", CultureInfo.InvariantCulture) != command.Target)
-            return "Time unverified. Cancel the draft or correct it manually in Clock.";
+            throw new ClockException("Time unverified. Cancel the draft or correct it manually in Clock.");
         return "Draft at " + command.Target + ". Check time and AM/PM in Clock, then choose Save. No alarm saved yet.";
     }
+}
+
+public sealed class ClockException : Exception
+{
+    public ClockException(string message) : base(message) {}
 }
