@@ -10,11 +10,11 @@ try {
     }
     $out = if ($Preview) { 'bin\preview' } else { 'bin' }
     New-Item -ItemType Directory -Force $out | Out-Null
-    & $compiler /nologo /warnaserror /target:winexe "/out:$out\VoiceDesk.exe" @refs /reference:System.Net.Http.dll,System.Web.Extensions.dll,System.Runtime.Serialization.dll src\*.cs
+    & $compiler /nologo /codepage:65001 /warnaserror /target:winexe "/out:$out\VoiceDesk.exe" @refs /reference:System.Net.Http.dll,System.Web.Extensions.dll,System.Runtime.Serialization.dll src\*.cs
     if ($LASTEXITCODE) { throw 'Build failed' }
     Copy-Item src\App.config "$out\VoiceDesk.exe.config"
     if ($Test -or $SpeechTest) {
-        & $compiler /nologo /warnaserror "/out:$out\Tests.exe" @refs "/reference:$out\VoiceDesk.exe" tests\Tests.cs
+        & $compiler /nologo /codepage:65001 /warnaserror "/out:$out\Tests.exe" @refs "/reference:$out\VoiceDesk.exe" tests\Tests.cs tests\LanguageTests.cs tests\WakeTests.cs
         if ($LASTEXITCODE) { throw 'Test build failed' }
         & ".\$out\Tests.exe" "$SpeechTest"
         if ($LASTEXITCODE) { throw 'Tests failed' }

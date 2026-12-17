@@ -96,6 +96,8 @@ class Tests
 
     static void Main(string[] args)
     {
+        count += LanguageTests.Run();
+        count += WakeTests.Run(args.Length > 0 && args[0] == "True");
         Providers();
         foreach (string bad in new[] { null, "", "open cmd", "open clock && calc",
             "set an alarm for 7", "set an alarm for 13 PM", "set an alarm for 7:60 AM",
