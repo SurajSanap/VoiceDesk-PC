@@ -1,12 +1,14 @@
 # VoiceDesk-PC
 
+> **0.4 binary distribution is on hold.** Malwarebytes quarantined one local preview executable. The cause is unresolved. Do not run or distribute the affected build. Read the [detection review](docs/preview-review.md) for the exact hashes and status.
+
 Control Windows apps with speech or text. See what will happen, correct the plan and approve each run. Try “open Notepad then start a twenty five minute timer”.
 
 **Windows 0.4 preview** · Adaptive WPF interface, floating controls, optional offline Whisper and local commands in English, Hindi and Hinglish. No cloud keys, telemetry or administrator access required for core commands.
 
 ![VoiceDesk assistant with a microphone, command field and quick actions](docs/voicedesk.png)
 
-## Run from source
+## Development setup
 
 Use 64-bit Windows 11, .NET Framework 4.8 or later and **Windows PowerShell 5.1**. Install Windows Clock and Calculator for those commands. The optional voice path requires the en-US desktop speech recognizer and a default microphone. Check Windows Settings → Privacy & security → Microphone for desktop access. If a policy blocks scripts or access, respect it and ask your administrator.
 
@@ -14,10 +16,9 @@ Use 64-bit Windows 11, .NET Framework 4.8 or later and **Windows PowerShell 5.1*
 git clone https://github.com/SurajSanap/VoiceDesk-PC.git
 cd VoiceDesk-PC
 .\build.ps1 -Test
-.\bin\VoiceDesk.exe
 ```
 
-If another copy is open, build alongside it with `.\build.ps1 -Preview -Test` and run `.\bin\preview\VoiceDesk.exe`.
+Use `.\build.ps1 -Preview -Test` for a separate test output directory. Keep endpoint protection enabled. Leave blocked files quarantined.
 
 ## Talk to VoiceDesk
 
