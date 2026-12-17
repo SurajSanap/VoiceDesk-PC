@@ -12,8 +12,65 @@ class WhisperTests
         Console.WriteLine("Passed " + label);
     }
 
+    static void CheckPackLease()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "VoiceDesk-test-" + Guid.NewGuid().ToString("N"));
+        var names = new[] { "model.txt", "engine.txt" };
+        var model = Path.Combine(folder, names[0]);
+        var engine = Path.Combine(folder, names[1]);
+        var extra = Path.Combine(folder, "unexpected.txt");
+        Directory.CreateDirectory(folder);
+        try
+        {
+            File.WriteAllText(model, "abc");
+            File.WriteAllText(engine, "abc");
+            using (var pack = new Whisper.PackLease(folder, names))
+            {
+                Assert(pack.FileDigest(names[0]) == "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD",
+                    "hash of held file");
+                Assert(File.ReadAllText(model) == "abc", "shared reads allowed");
+                try
+                {
+                    using (File.Open(model, FileMode.Open, FileAccess.Write, FileShare.ReadWrite))
+                        Assert(false, "write allowed during verification");
+                }
+                catch (IOException) { Assert(true, "writes blocked while verified files are in use"); }
+                File.WriteAllText(extra, "extra");
+                try
+                {
+                    pack.CheckLayout();
+                    Assert(false, "late addition accepted");
+                }
+                catch (InvalidDataException) { Assert(true, "late addition rejected before launch"); }
+                File.Delete(extra);
+            }
+            File.WriteAllText(model, "released");
+            Assert(File.ReadAllText(model) == "released", "verification releases handles");
+
+            using (File.Open(engine, FileMode.Open, FileAccess.Write, FileShare.None))
+            {
+                try
+                {
+                    using (new Whisper.PackLease(folder, names))
+                        Assert(false, "exclusive writer ignored");
+                }
+                catch (IOException) { Assert(true, "pack already in use rejected"); }
+                File.WriteAllText(model, "released again");
+                Assert(File.ReadAllText(model) == "released again", "partial acquisition releases earlier handles");
+            }
+        }
+        finally
+        {
+            File.Delete(extra);
+            File.Delete(engine);
+            File.Delete(model);
+            Directory.Delete(folder);
+        }
+    }
+
     static void Main()
     {
+        CheckPackLease();
         Assert(Whisper.Level(new byte[3200]) == 0, "silence");
         Assert(Whisper.Level(new byte[] { 0, 128, 255, 127 }) == 100, "clipped samples");
         Assert(Whisper.Wave(new byte[3200]).Length == 3244, "PCM WAV header");

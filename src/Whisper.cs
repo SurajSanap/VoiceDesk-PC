@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -36,44 +37,95 @@ public static class Whisper
             return BitConverter.ToString(hash.ComputeHash(stream)).Replace("-", "");
     }
 
-    static string FileDigest(string name)
+    static readonly string[] PackNames = Binaries.Concat(new[] {
+        Model, "LICENSE-openai.txt", "LICENSE-whisper-cpp.txt"
+    }).ToArray();
+
+    // Keep the same files open from verification through child exit. On Windows,
+    // FileShare.Read allows the CLI to read them but denies writes and deletion.
+    internal sealed class PackLease : IDisposable
     {
-        using (var stream = File.OpenRead(Path.Combine(Folder, name))) return Digest(stream);
+        readonly string folder;
+        readonly string[] names;
+        readonly Dictionary<string, FileStream> files = new Dictionary<string, FileStream>();
+
+        internal PackLease(string folder, string[] names)
+        {
+            this.folder = folder;
+            this.names = names;
+            CheckLayout();
+            try
+            {
+                foreach (string name in names)
+                    files.Add(name, File.Open(Path.Combine(folder, name), FileMode.Open, FileAccess.Read, FileShare.Read));
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+
+        internal void CheckLayout()
+        {
+            if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) != 0)
+                throw new InvalidDataException("Use a local Whisper folder without links.");
+            string[] entries = Directory.GetFileSystemEntries(folder);
+            if (entries.Length != names.Length || entries.Any(path =>
+                !names.Contains(Path.GetFileName(path), StringComparer.Ordinal) ||
+                (File.GetAttributes(path) & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0))
+                throw new InvalidDataException("Unexpected Whisper pack contents. Reinstall in an empty directory.");
+        }
+
+        internal string FileDigest(string name)
+        {
+            var file = files[name];
+            file.Position = 0;
+            return Digest(file);
+        }
+
+        public void Dispose()
+        {
+            foreach (var file in files.Values) file.Dispose();
+            files.Clear();
+        }
     }
 
-    // Verify the model and exact native bundle before opening the mic. ggml discovers CPU DLLs dynamically.
-    static void Verify(string language)
+    // Verify before opening the mic. Synthetic fixtures follow the same path.
+    static string Transcribe(string language, CancellationToken token, Func<byte[]> capture)
     {
+        token.ThrowIfCancellationRequested();
         if (!Languages.Contains(language)) throw new ArgumentException("Unsupported dictation language.");
         if (!Available) throw new InvalidOperationException("Install the optional Whisper pack first.");
-        if (Directory.GetFileSystemEntries(Folder).Length != Binaries.Length + 3 ||
-            !Exists("LICENSE-openai.txt") || !Exists("LICENSE-whisper-cpp.txt") ||
-            FileDigest(Model) != ModelHash)
-            throw new InvalidDataException("Unexpected Whisper pack contents. Reinstall in an empty directory.");
-        string manifest = String.Join("|", Binaries.Select(FileDigest));
-        using (var stream = new MemoryStream(Encoding.ASCII.GetBytes(manifest)))
-            if (Digest(stream) != BinaryHash) throw new InvalidDataException("Whisper file verification failed.");
+        using (var pack = new PackLease(Folder, PackNames))
+        {
+            if (pack.FileDigest(Model) != ModelHash)
+                throw new InvalidDataException("Whisper model verification failed.");
+            string manifest = String.Join("|", Binaries.Select(pack.FileDigest));
+            using (var stream = new MemoryStream(Encoding.ASCII.GetBytes(manifest)))
+                if (Digest(stream) != BinaryHash) throw new InvalidDataException("Whisper file verification failed.");
+
+            token.ThrowIfCancellationRequested();
+            var wav = capture();
+            return wav == null ? null : Run(wav, language, token, pack);
+        }
     }
 
     public static Task<string> TranscribeAsync(string language, IProgress<int> levels, CancellationToken token)
     {
-        return Task.Run(() => {
-            Verify(language);
-            token.ThrowIfCancellationRequested();
+        return Task.Run(() => Transcribe(language, token, () => {
             var wav = Record(levels, token);
             if (levels != null) levels.Report(-1);
-            return wav == null ? null : Run(wav, language, token);
-        }, token);
+            return wav;
+        }), token);
     }
 
-    // Test the same recognizer using locally synthesized, in-memory WAV fixtures.
     internal static string FromSample(byte[] wav, string language, CancellationToken token)
     {
-        Verify(language);
-        return Run(wav, language, token);
+        return Transcribe(language, token, () => wav);
     }
 
-    static string Run(byte[] wav, string language, CancellationToken token)
+    static string Run(byte[] wav, string language, CancellationToken token, PackLease pack)
     {
         token.ThrowIfCancellationRequested();
         var info = new ProcessStartInfo {
@@ -85,6 +137,8 @@ public static class Whisper
             StandardOutputEncoding = Encoding.UTF8
         };
         info.EnvironmentVariables.Remove("GGML_BACKEND_PATH");
+        // ggml discovers CPU libraries at launch. Check for additions during capture.
+        pack.CheckLayout();
         using (var process = Process.Start(info))
         using (var timeout = CancellationTokenSource.CreateLinkedTokenSource(token))
         {
