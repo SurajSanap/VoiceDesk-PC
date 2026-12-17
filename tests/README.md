@@ -10,6 +10,8 @@ Use a test desktop without sensitive data. Start with Clock dialogs closed. Neve
 6. Test wake mode with and without the prefix, voice cancel, changing windows, session lock and timeout. Check microphone release before spoken results. Log aggregate misses and false triggers per hour only.
 7. Save a two-step routine, reload it after restarting, deny it, then approve it. Check a second timer request blocks the entire plan. Cancel the timer separately. Verify deletion and malformed settings recovery.
 8. Click the orb or press Ctrl + Space. Verify the level responds to speech, a rejected phrase allows a retry, and Escape clears provisional captions. In wake mode pause after “Hey Voice Desk”. Try a command within ten seconds and again after expiry. Check Dictate never runs a recognized phrase or sends it to AI.
+9. Enable the optional global shortcut. Verify a second instance cannot claim the same combination. Check focus, minimize/restore, modal dialogs, session lock, cancellation and shortcut release. Confirm a fresh launch defaults to off.
+10. Compare battery status with Windows. Pause a running timer, verify the countdown stops and a second timer is denied, then resume and cancel.
 
 The optional speech suite feeds synthesized WAV streams through the same asynchronous callbacks as microphone input. It covers wake gating, a pause between utterances, cancellation, two-step commands and dictation. Recognition varies with installed voices. These tests do not measure real-world accent or noise performance.
 

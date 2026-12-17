@@ -15,6 +15,8 @@ public sealed partial class App
     readonly Label placeholder = new Label();
     readonly Pill dictate = new Pill { Text = "Di&ctate" };
     readonly Pill library = new Pill { Text = "Ro&utines" };
+    readonly VoiceToggle quick = new VoiceToggle { Text = "Global Ctrl + Alt + Space", AccessibleName = "Enable global Ctrl Alt Space voice shortcut" };
+    readonly Pill pause = new Pill { Text = "Pause", Visible = false };
     readonly Surface composer = new Surface { Accent = true };
     readonly Surface planBox = new Surface();
     readonly Surface activity = new Surface();
@@ -52,7 +54,7 @@ public sealed partial class App
         DoubleBuffered = true;
         KeyPreview = true;
         Controls.Add(studio);
-        studio.Controls.AddRange(new Control[] { mark, brand, mic, speak, library, suggest, listen, title, hint,
+        studio.Controls.AddRange(new Control[] { mark, brand, mic, speak, library, suggest, listen, title, hint, quick, pause,
             wake, dictate, stop, composer, names, save, remove, planBox, activity, timer, cancelTimer });
         studio.Controls.AddRange(samples);
         Style(brand, "VoiceDesk", 15, Palette.Light, false);
@@ -103,6 +105,23 @@ public sealed partial class App
         samples[1].Click += delegate { SetExample("start a 25 minute timer"); };
         samples[2].Click += delegate { SetExample("set an alarm for 7:30 AM"); };
         dictate.Click += async delegate { await CaptureVoice(false, true); };
+        quick.CheckedChanged += delegate { SetShortcut(); };
+        pause.Click += delegate
+        {
+            if (elapsed.IsRunning)
+            {
+                elapsed.Stop();
+                tick.Stop();
+                timer.Text = timer.Text.Replace("Focus timer", "Paused");
+                pause.Text = "Resume";
+            }
+            else
+            {
+                elapsed.Start();
+                tick.Start();
+                pause.Text = "Pause";
+            }
+        };
         KeyDown += async delegate(object sender, KeyEventArgs e)
         {
             if (e.KeyData != (Keys.Control | Keys.Space)) return;
@@ -208,14 +227,16 @@ public sealed partial class App
             box.Controls[0].SetBounds(16,8,panelWidth-32,22);
             box.Controls[1].SetBounds(16,34,panelWidth-32,panelHeight-43);
         }
-        timer.SetBounds(x+6,h-48,width-170,38);
+        quick.SetBounds(x+6,h-48,205,38);
+        timer.SetBounds(x+215,h-48,span-457,38);
+        pause.SetBounds(x+span-232,h-46,88,34);
         cancelTimer.SetBounds(x+span-140,h-46,140,34);
         studio.ResumeLayout();
     }
 
     void SetTools(bool enabled)
     {
-        dictate.Enabled = library.Enabled = enabled;
+        dictate.Enabled = library.Enabled = quick.Enabled = enabled;
         foreach (var example in samples) example.Enabled = enabled;
         if (enabled)
         {

@@ -6,9 +6,23 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 using System.Windows.Automation;
+using System.Windows.Forms;
 
 public static class Desktop
 {
+    public static string Battery()
+    {
+        var power = SystemInformation.PowerStatus;
+        if (power.BatteryChargeStatus == BatteryChargeStatus.Unknown)
+            return "Battery information unavailable.";
+        if ((power.BatteryChargeStatus & BatteryChargeStatus.NoSystemBattery) != 0)
+            return "Windows reports no battery.";
+        float value = power.BatteryLifePercent;
+        string source = power.PowerLineStatus == PowerLineStatus.Online ? "Plugged in." :
+            power.PowerLineStatus == PowerLineStatus.Offline ? "On battery power." : "Power source unknown.";
+        return (value >= 0 && value <= 1 ? "Battery " + Math.Round(value * 100) + "%. " : "Battery level unknown. ") + source;
+    }
+
     [DllImport("kernel32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
     static extern int GetPackageFamilyName(IntPtr process, ref uint size, StringBuilder name);
 

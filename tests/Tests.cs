@@ -178,6 +178,9 @@ class Tests
         Check(Command.Parse("set a timer for twenty minutes").Target == "20", "duration");
         Check(Command.Parse("wake me up at seven thirty PM").Target == "19:30", "alarm alias");
         Check(Plan.Parse("please launch cmd") == null, "unknown alias");
+        Check(!Plan.Parse("how much battery is left?").NeedsApproval, "battery read only");
+        Check(Plan.Parse("battery status then open notepad").NeedsApproval, "mixed plan requires approval");
+        Check(Plan.Parse("battery status").Run(null, null, report, none).Result.Length > 3, "battery response");
         if (args.Length > 0 && args[0] == "True")
         {
             Audio("open calculator", "open calculator", false);
@@ -188,6 +191,7 @@ class Tests
             Audio("set a timer for twenty minutes", "set a timer for twenty minutes", false);
             Audio("wake me up at seven AM", "wake me up at seven am", false);
             Audio("please launch notepad", "please launch notepad", false);
+            Audio("how much battery is left", "how much battery is left", false);
             Audio("open notepad then start a twenty five minute timer", "open notepad then start a twenty five minute timer", false);
             Audio("please write this down", "please write this down", false, true);
             foreach (string phrase in new[] { "open calculator", "set an alarm for seven thirty five PM",

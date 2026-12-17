@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-public enum Operation { Time, Date, Clock, Calculator, Alarm, Notepad, Timer }
+public enum Operation { Time, Date, Clock, Calculator, Alarm, Notepad, Timer, Battery }
 
 public sealed class Command
 {
@@ -11,8 +11,8 @@ public sealed class Command
     private Command(Operation kind, string target = null) { Kind = kind; Target = target; }
 
     public static readonly string[] Hours = "one two three four five six seven eight nine ten eleven twelve".Split(' ');
-    public static readonly string[] Simple = { "open clock", "open calculator", "what time is it", "open notepad", "what day is it" };
-    public static readonly string[] More = { "launch clock", "launch calculator", "tell me the time", "launch notepad", "what is the date" };
+    public static readonly string[] Simple = { "open clock", "open calculator", "what time is it", "open notepad", "what day is it", "battery status" };
+    public static readonly string[] More = { "launch clock", "launch calculator", "tell me the time", "launch notepad", "what is the date", "how much battery is left" };
     public static readonly string[] Numbers = BuildNumbers();
 
     static string[] BuildNumbers()
@@ -31,6 +31,7 @@ public sealed class Command
         if (String.IsNullOrWhiteSpace(text) || text.Length > 100) return null;
         string s = Regex.Replace(text.Trim().ToLowerInvariant(), @"\s+", " ");
         if (s.StartsWith("please ", StringComparison.Ordinal)) s = s.Substring(7);
+        if (s.EndsWith("?") && s.StartsWith("how much battery")) s = s.Substring(0, s.Length-1);
         int alias = Array.IndexOf(More, s);
         if (alias >= 0) s = Simple[alias];
         s = Regex.Replace(s, @"^set (?:a )?timer for (.+) minutes?$", "start a $1 minute timer");
@@ -40,6 +41,7 @@ public sealed class Command
         if (s == Simple[2] || s == Simple[2]+"?") return new Command(Operation.Time);
         if (s == Simple[3]) return new Command(Operation.Notepad);
         if (s == Simple[4] || s == Simple[4]+"?") return new Command(Operation.Date);
+        if (s == Simple[5]) return new Command(Operation.Battery);
         Match timer = Regex.Match(s, @"^start a ([0-9]{1,2}|[a-z]+(?: [a-z]+)?) minute timer$");
         if (timer.Success)
         {
@@ -68,10 +70,11 @@ public sealed class Command
             + ":" + minute);
     }
 
-    public bool IsQuery { get { return Kind == Operation.Time || Kind == Operation.Date; } }
+    public bool IsQuery { get { return Kind == Operation.Time || Kind == Operation.Date || Kind == Operation.Battery; } }
 
     public string Describe()
     {
+        if (Kind == Operation.Battery) return "Check battery and power source";
         if (IsQuery) return "Show local " + Kind;
         if (Kind == Operation.Timer) return "Start a " + Target + " minute timer in VoiceDesk";
         if (Kind == Operation.Alarm) return "Prepare " + Target + " in Clock (24-hour local time). You must save it.";
