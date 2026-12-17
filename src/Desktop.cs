@@ -1,0 +1,101 @@
+using System;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Automation;
+
+public static class Desktop
+{
+    [DllImport("kernel32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+    static extern int GetPackageFamilyName(IntPtr process, ref uint size, StringBuilder name);
+
+    static bool IsClock(int pid)
+    {
+        using (Process p = Process.GetProcessById(pid))
+        {
+            uint size = 256;
+            var name = new StringBuilder((int)size);
+            return GetPackageFamilyName(p.Handle, ref size, name) == 0
+                && name.ToString() == "Microsoft.WindowsAlarms_8wekyb3d8bbwe";
+        }
+    }
+
+    static AutomationElement Find(AutomationElement root, string id)
+    {
+        var list = root.FindAll(TreeScope.Descendants,
+            new PropertyCondition(AutomationElement.AutomationIdProperty, id));
+        if (list.Count == 0) return null;
+        if (list.Count != 1 || !IsClock(list[0].Current.ProcessId))
+            throw new InvalidOperationException();
+        return list[0];
+    }
+
+    static AutomationElement WaitFor(Func<AutomationElement> find, CancellationToken stop)
+    {
+        for (int i = 0; i < 40; i++)
+        {
+            stop.ThrowIfCancellationRequested();
+            var item = find();
+            if (item != null) return item;
+            Thread.Sleep(100);
+        }
+        throw new TimeoutException();
+    }
+
+    static AutomationElement Window()
+    {
+        foreach (var p in Process.GetProcessesByName("ApplicationFrameHost"))
+        using (p)
+        {
+            if (p.MainWindowTitle == "Clock" && p.MainWindowHandle != IntPtr.Zero)
+                return AutomationElement.FromHandle(p.MainWindowHandle);
+        }
+        return null;
+    }
+
+    static ValuePattern Picker(AutomationElement dialog, string id)
+    {
+        return (ValuePattern)Find(dialog, id).GetCurrentPattern(ValuePattern.Pattern);
+    }
+
+    public static string Run(Command command, CancellationToken stop)
+    {
+        stop.ThrowIfCancellationRequested();
+        if (command.Kind == Operation.Calculator)
+        {
+            Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "calc.exe"))
+                { UseShellExecute = false });
+            return "Calculator launch requested.";
+        }
+        if (command.Kind != Operation.Alarm && command.Kind != Operation.Clock)
+            throw new InvalidOperationException();
+        Process.Start(new ProcessStartInfo("ms-clock:") { UseShellExecute = true });
+        if (command.Kind == Operation.Clock) return "Clock launch requested.";
+
+        var window = WaitFor(Window, stop);
+        var tab = WaitFor(() => Find(window, "AlarmButton"), stop);
+        if (Find(window, "EditFlyout") != null)
+            return "Finish the existing Clock dialog first.";
+        stop.ThrowIfCancellationRequested();
+        ((SelectionItemPattern)tab.GetCurrentPattern(SelectionItemPattern.Pattern)).Select();
+        var add = WaitFor(() => Find(window, "AddAlarmButton"), stop);
+        if (!add.Current.IsEnabled || Find(window, "EditFlyout") != null)
+            return "Clock is busy. Check the existing dialog.";
+        stop.ThrowIfCancellationRequested();
+        ((InvokePattern)add.GetCurrentPattern(InvokePattern.Pattern)).Invoke();
+        var dialog = WaitFor(() => Find(window, "EditFlyout"), stop);
+        WaitFor(() => Find(dialog, "DurationPicker"), stop);
+        var time = Picker(dialog, "DurationPicker");
+        stop.ThrowIfCancellationRequested();
+        time.SetValue(command.Target);
+        Thread.Sleep(300);
+        DateTimeOffset read;
+        if (!DateTimeOffset.TryParse(time.Current.Value, out read)
+            || read.ToString("HH:mm", CultureInfo.InvariantCulture) != command.Target)
+            return "Time unverified. Cancel the draft or correct it manually in Clock.";
+        return "Draft at " + command.Target + ". Check time and AM/PM in Clock, then choose Save. No alarm saved yet.";
+    }
+}
