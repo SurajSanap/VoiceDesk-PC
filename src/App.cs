@@ -6,19 +6,19 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
-public sealed class App : Form
+public sealed partial class App : Form
 {
     readonly TextBox input = new TextBox { AccessibleName = "Command", MaxLength = 400 };
     readonly ComboBox names = new ComboBox { AccessibleName = "Routine name", MaxLength = 32 };
-    readonly Button listen = new Button { Text = "&Listen once" };
-    readonly Button wake = new Button { Text = "&Hey VoiceDesk" };
-    readonly Button run = new Button { Text = "&Review" };
-    readonly Button stop = new Button { Text = "&Stop (Esc)", Enabled = false };
-    readonly Button save = new Button { Text = "Save &routine" };
-    readonly Button remove = new Button { Text = "&Delete routine" };
-    readonly Button cancelTimer = new Button { Text = "Cancel &timer", Enabled = false };
-    readonly Button suggest = new Button { Text = "AI &proposal..." };
-    readonly CheckBox speak = new CheckBox { Text = "Speak results", AutoSize = true };
+    readonly VoiceOrb listen = new VoiceOrb();
+    readonly Button wake = new Pill { Text = "&Hey VoiceDesk" };
+    readonly Button run = new Pill { Text = "&Review" };
+    readonly Button stop = new Pill { Text = "&Stop   Esc", Enabled = false };
+    readonly Button save = new Pill { Text = "Save &routine" };
+    readonly Button remove = new Pill { Text = "&Delete" };
+    readonly Button cancelTimer = new Pill { Text = "Cancel &timer", Enabled = false };
+    readonly Button suggest = new Pill { Text = "AI &proposal" };
+    readonly CheckBox speak = new VoiceToggle { Text = "Speak results" };
     readonly Label mic = new Label { Text = "Microphone off", AutoSize = true };
     readonly Label timer = new Label { Text = "No timer running", AutoSize = true };
     readonly TextBox preview = PanelText("Plan");
@@ -45,34 +45,7 @@ public sealed class App : Form
 
     public App()
     {
-        Text = "VoiceDesk  /  Local workspace";
-        Font = new Font("Segoe UI", 10);
-        ClientSize = new Size(730, 600);
-        MinimumSize = new Size(700, 590);
-        StartPosition = FormStartPosition.CenterScreen;
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(16),
-            ColumnCount = 4, RowCount = 11 };
-        for (int i = 0; i < 4; i++) layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
-        for (int i = 0; i < layout.RowCount; i++)
-            layout.RowStyles.Add(i == 7 || i == 9 ? new RowStyle(SizeType.Percent, 50) : new RowStyle(SizeType.AutoSize));
-        Controls.Add(layout);
-        Add(layout, mic, 0, 0, 2);
-        Add(layout, suggest, 2, 0, 1);
-        Add(layout, speak, 3, 0, 1);
-        Row(layout, "Type steps with 'then' or speak one command. Hey VoiceDesk listens for up to 60 seconds.", 1);
-        Add(layout, input, 0, 2, 4);
-        int col = 0;
-        foreach (Button b in new[] { run, listen, wake, stop }) Add(layout, b, col++, 3, 1);
-        Row(layout, "Try: open notepad then start a 25 minute timer   /   set an alarm for seven thirty AM", 4);
-        Add(layout, names, 0, 5, 2);
-        Add(layout, save, 2, 5, 1);
-        Add(layout, remove, 3, 5, 1);
-        Row(layout, "Plan   /   Enter a routine name above to save locally. Select a name to load its steps.", 6);
-        Add(layout, preview, 0, 7, 4);
-        Row(layout, "Activity   /   Current session", 8);
-        Add(layout, status, 0, 9, 4);
-        Add(layout, timer, 0, 10, 3);
-        Add(layout, cancelTimer, 3, 10, 1);
+        BuildStudio();
         AcceptButton = run;
         CancelButton = stop;
         try
@@ -80,7 +53,7 @@ public sealed class App : Form
             routines = new Routines(Path.Combine(Environment.GetFolderPath(
                 Environment.SpecialFolder.LocalApplicationData), "VoiceDesk", "routines.txt"));
             names.Items.AddRange(routines.Names);
-            status.Text = "Ready. Voice and spoken output are optional.";
+            status.Text = "Ready for voice or text.";
         }
         catch (Exception)
         {
@@ -93,7 +66,7 @@ public sealed class App : Form
         remove.Click += delegate { Edit(true); };
         suggest.Click += async delegate { await Propose(); };
         run.Click += async delegate { await Review(); };
-        listen.Click += async delegate { await CaptureVoice(false); };
+        listen.Click += async delegate { if (listening) Cancel(); else await CaptureVoice(false); };
         wake.Click += async delegate { await CaptureVoice(true); };
         stop.Click += delegate { Cancel(); };
         Deactivate += delegate { if (listening) Cancel(); };
@@ -102,6 +75,7 @@ public sealed class App : Form
         {
             Cancel();
             tick.Dispose();
+            pulse.Dispose();
             Microsoft.Win32.SystemEvents.SessionSwitch -= SessionChanged;
         };
         tick.Tick += delegate
@@ -123,20 +97,6 @@ public sealed class App : Form
         if (!IsDisposed && IsHandleCreated) BeginInvoke((Action)Cancel);
     }
 
-    static void Row(TableLayoutPanel layout, string text, int row)
-    {
-        Add(layout, new Label { Text = text, AutoSize = true }, 0, row, 4);
-    }
-
-    static void Add(TableLayoutPanel layout, Control item, int col, int row, int span)
-    {
-        item.Dock = DockStyle.Fill;
-        item.Margin = new Padding(4, 6, 4, 6);
-        if (item is Button) item.Height = 36;
-        layout.Controls.Add(item, col, row);
-        layout.SetColumnSpan(item, span);
-    }
-
     Plan Current()
     {
         string source = input.Text.Trim();
@@ -149,7 +109,7 @@ public sealed class App : Form
     {
         Plan plan = Current();
         preview.Text = plan != null ? plan.Preview : input.Text.Length == 0
-            ? "Open Clock  /  Open Calculator  /  What time is it?  /  What day is it?"
+            ? "Your steps will appear here before you approve them."
             : "Check the wording. Use up to five distinct actions. Put the alarm last and include AM or PM.";
         run.Enabled = active == null && plan != null;
     }
@@ -212,6 +172,7 @@ public sealed class App : Form
         active = new CancellationTokenSource();
         input.Enabled = run.Enabled = listen.Enabled = wake.Enabled = speak.Enabled = suggest.Enabled = false;
         names.Enabled = save.Enabled = remove.Enabled = false;
+        SetTools(false);
         stop.Enabled = true;
         stop.Focus();
         status.Text = message;
@@ -223,48 +184,12 @@ public sealed class App : Form
         active.Dispose();
         active = null;
         if (IsDisposed) return;
+        SetTools(true);
         stop.Enabled = false;
         input.Enabled = listen.Enabled = wake.Enabled = speak.Enabled = suggest.Enabled = true;
         names.Enabled = save.Enabled = remove.Enabled = routines != null;
         input.Focus();
         UpdatePlan();
-    }
-
-    async Task CaptureVoice(bool armed)
-    {
-        if (active != null) return;
-        input.Clear();
-        var token = Begin(armed ? "Say 'Hey Voice Desk' and your command together, or say 'cancel'."
-            : "Say one command, or say 'cancel'. Escape stops capture.");
-        listening = true;
-        mic.Text = armed ? "MIC ON  /  Wake phrase (60s)" : "MIC ON  /  One command (10s)";
-        mic.ForeColor = Color.Firebrick;
-        bool query = false;
-        try
-        {
-            var saved = routines == null ? null : routines.Names;
-            var text = await Task.Run(() => Voice.Listen(token, armed, saved));
-            if (token.IsCancellationRequested || IsDisposed) return;
-            if (text == "cancel") { status.Text = "Listening canceled."; return; }
-            input.Text = text ?? "";
-            var plan = Current();
-            query = plan != null && !plan.NeedsApproval;
-            status.Text = plan == null ? "No clear match. Type or try again."
-                : "Check the plan and choose Review.";
-        }
-        catch (Exception) { if (!IsDisposed) status.Text = "Voice unavailable. Check microphone access and the en-US speech pack."; }
-        finally
-        {
-            listening = false;
-            if (!IsDisposed)
-            {
-                mic.Text = "Microphone off";
-                mic.ForeColor = SystemColors.ControlText;
-                if (token.IsCancellationRequested) status.Text = "Listening canceled.";
-            }
-            End();
-        }
-        if (query && !IsDisposed) await Review();
     }
 
     async Task Propose()
@@ -323,8 +248,11 @@ public sealed class App : Form
             status.Text = outcome;
             if (speak.Checked && !token.IsCancellationRequested)
             {
+                listen.Speaking = true;
+                title.Text = "Speaking...";
                 try { await Task.Run(() => Voice.Speak(outcome, token)); }
                 catch (Exception) { if (!IsDisposed) status.AppendText("\r\nSpeech unavailable."); }
+                listen.Speaking = false;
                 if (!IsDisposed && token.IsCancellationRequested) status.Text = outcome;
             }
         }

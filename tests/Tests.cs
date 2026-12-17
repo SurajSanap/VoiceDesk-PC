@@ -61,6 +61,39 @@ class Tests
         }
     }
 
+    sealed class Meter : IProgress<SoundUpdate>
+    {
+        public bool Started, Heard;
+        public void Report(SoundUpdate value)
+        {
+            if (value.Started != null) Started = true;
+            if (value.Level > 0) Heard = true;
+        }
+    }
+
+    static void Audio(string phrase, string expected, bool wake, bool dictate = false)
+    {
+        using (var synth = new SpeechSynthesizer())
+        using (var stream = new MemoryStream())
+        {
+            var prompt = new PromptBuilder();
+            foreach (var line in phrase.Split('|'))
+            {
+                prompt.AppendText(line);
+                prompt.AppendBreak(TimeSpan.FromMilliseconds(1500));
+            }
+            synth.SetOutputToWaveStream(stream);
+            synth.Speak(prompt);
+            synth.SetOutputToNull();
+            stream.Position = 0;
+            var meter = new Meter();
+            string result = Voice.Listen(CancellationToken.None, wake, new[] { "study time" }, dictate, meter, stream);
+            Console.WriteLine("{0} -> {1}", phrase, result ?? "(ignored)");
+            Check(meter.Started, "capture state");
+            Check(String.Equals(result, expected, StringComparison.OrdinalIgnoreCase), "async speech: " + phrase);
+        }
+    }
+
     static void Main(string[] args)
     {
         Providers();
@@ -133,8 +166,30 @@ class Tests
         Check(Voice.Decode("hey voice desk open clock", .5f, true) == null, "low score");
         Check(Voice.Decode("cancel", .9f, true) == "cancel", "cancel");
         Check(Voice.Decode("hey voice desk open clock", .9f, true) == "open clock", "wake");
+        var session = new ListeningSession(true);
+        Check(session.Accept("open clock", .99f, 1) == null, "no wake");
+        Check(session.Accept("hey voice desk", .5f, 2) == null && !session.Ready(3), "weak wake");
+        Check(session.Accept("hey voice desk", .92f, 100) == null && session.Ready(101), "pause");
+        Check(session.Accept("open calculator", .2f, 500) == null, "retry");
+        Check(session.Accept("open calculator", .91f, 1000) == "open calculator", "second phrase");
+        Check(session.Accept("open clock", .95f, 10100) == null, "expired");
+        Check(session.Accept("stop listening", .93f, 15000) == "cancel", "stop word");
+        Check(Command.Parse("please launch notepad").Kind == Operation.Notepad, "polite");
+        Check(Command.Parse("set a timer for twenty minutes").Target == "20", "duration");
+        Check(Command.Parse("wake me up at seven thirty PM").Target == "19:30", "alarm alias");
+        Check(Plan.Parse("please launch cmd") == null, "unknown alias");
         if (args.Length > 0 && args[0] == "True")
         {
+            Audio("open calculator", "open calculator", false);
+            Audio("open calculator", null, true);
+            Audio("hey voice desk|open calculator", "open calculator", true);
+            Audio("hey voice desk run study time", "run study time", true);
+            Audio("stop listening", "cancel", true);
+            Audio("set a timer for twenty minutes", "set a timer for twenty minutes", false);
+            Audio("wake me up at seven AM", "wake me up at seven am", false);
+            Audio("please launch notepad", "please launch notepad", false);
+            Audio("open notepad then start a twenty five minute timer", "open notepad then start a twenty five minute timer", false);
+            Audio("please write this down", "please write this down", false, true);
             foreach (string phrase in new[] { "open calculator", "set an alarm for seven thirty five PM",
                 "hey voice desk what time is it", "hey voice desk run study time", "start a twenty five minute timer", "cancel" })
             using (var engine = Voice.Create(phrase.StartsWith("hey"), new[] { "study time" }))
