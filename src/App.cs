@@ -144,6 +144,7 @@ public sealed partial class App : Form
     {
         tick.Stop();
         elapsed.Reset();
+        pause.Visible = false;
         cancelTimer.Enabled = false;
         timer.Text = message;
     }
@@ -155,6 +156,8 @@ public sealed partial class App : Form
         duration = TimeSpan.FromMinutes(Int32.Parse(c.Target));
         elapsed.Restart();
         tick.Start();
+        pause.Text = "Pause";
+        pause.Visible = true;
         cancelTimer.Enabled = true;
         timer.Text = "Starting timer...";
         return Task.FromResult("Timer started for " + c.Target + " min. Keep VoiceDesk open.");
@@ -234,7 +237,7 @@ public sealed partial class App : Form
         if (active != null) return;
         var plan = Current();
         if (plan == null) return;
-        if (plan.HasTimer && elapsed.IsRunning)
+        if (plan.HasTimer && cancelTimer.Enabled)
         {
             status.Text = "Cancel the current timer before starting this plan.";
             return;

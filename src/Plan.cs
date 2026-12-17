@@ -43,7 +43,8 @@ public sealed class Plan
                 stop.ThrowIfCancellationRequested();
                 progress(String.Join(Environment.NewLine, log.Concat(new[] { "Working: " + step.Describe() })));
                 stop.ThrowIfCancellationRequested();
-                string result = step.IsQuery ? DateTime.Now.ToString(step.Kind == Operation.Time ? "T" : "D")
+                string result = step.Kind == Operation.Battery ? Desktop.Battery() :
+                    step.IsQuery ? DateTime.Now.ToString(step.Kind == Operation.Time ? "T" : "D")
                     : await dispatch(step);
                 log.Add((log.Count + 1) + ". " + result);
             }
