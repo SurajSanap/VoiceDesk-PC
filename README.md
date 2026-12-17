@@ -1,10 +1,10 @@
 # VoiceDesk-PC
 
-A Windows assistant for people who want to control desktop apps by voice and see exactly what will happen first. Our first workflow is preparing an alarm in Windows Clock for the user to save.
+Control Windows apps with speech or text. See what will happen, correct the plan and approve each run. Try “open Notepad then start a twenty five minute timer”.
 
-**Windows 0.3 preview** · Local speech, saved routines, focus timers and one-time approvals. Core commands need no cloud keys, background listener, telemetry or administrator access.
+**Windows 0.4 preview** · Adaptive WPF interface, floating controls, optional offline Whisper and local commands in English, Hindi and Hinglish. No cloud keys, telemetry or administrator access required for core commands.
 
-![VoiceDesk showing a two-step plan before approval](docs/voicedesk.png)
+![VoiceDesk assistant with a microphone, command field and quick actions](docs/voicedesk.png)
 
 ## Run from source
 
@@ -22,14 +22,30 @@ If another copy is open, build alongside it with `.\build.ps1 -Preview -Test` an
 ## Talk to VoiceDesk
 
 * **Click the orb** or press **Ctrl + Space** in VoiceDesk. Wait for “Listening” and speak. Repeat unclear commands within 15 seconds. Type and press Enter for a silent alternative.
-* **Global Ctrl + Alt + Space** is an optional shortcut for this session. Enable it in the footer to bring the running app forward and listen once from another window. Capture requires VoiceDesk to regain focus. Press the shortcut again to stop. If another program owns the shortcut, use the orb instead.
-* **Hey VoiceDesk** starts a 60-second foreground session. Say “Hey Voice Desk what time is it” together or say “Hey Voice Desk”, pause, then ask within ten seconds. The overall deadline still applies. The first accepted command ends capture.
+* **Global Ctrl + Alt + Space** is an optional shortcut for this session. Enable it in Settings to bring the running app forward and listen once from another window. Capture requires VoiceDesk to regain focus. Press the shortcut again to stop. If another program owns the shortcut, use the orb instead.
+* **Mini mode** opens a floating controller. Drag its label to move it, choose Speak for one command or Expand to return.
+* **Hey VoiceDesk → Here** starts a 60-second foreground session with Windows Speech. Say “Hey Voice Desk what time is it” together or say “Hey Voice Desk”, pause, then ask within ten seconds. The overall deadline still applies.
+* **Hey VoiceDesk → Float** listens for the English wake phrase for up to five minutes while you work in another window. Pause after the wake phrase. Wait for the indicator to say Listening, then give one command. A fresh capture uses your selected engine. Check the text in the main window. Nothing runs automatically from this mode.
 * **Dictate** transcribes one free-form phrase locally for up to 15 seconds. It only fills the command box. Check the words before using Review or AI proposal. Dictation can be less reliable than command mode.
-* **Stop** with Escape, Ctrl + Space or the orb. In command and wake modes you can also say “cancel” or “stop listening”. Switching windows cancels capture. Background voices can trigger a match.
+* **Stop** using the visible stop control or press Escape in the focused window. Windows command mode also supports “cancel” and “stop listening”. Switching away cancels ordinary capture. Floating wake mode intentionally keeps listening. Locking Windows or suspending the PC cancels capture. Background voices can trigger a match.
 
 The meter shows input level, not recognition accuracy. Live words are provisional. If the meter stays near zero, check Windows Settings → System → Sound → Input, the mute switch and microphone permissions. The recognizer uses the default recording device.
 
-Voice queries for time, date and battery run locally on recognition. Other commands populate the plan. Correct mistakes and choose **Review** to approve the exact list once. **Speak results** reads outcomes aloud using the installed voice. Leave it off in shared spaces.
+Foreground Windows voice queries for time, date and battery run locally on recognition. Other commands populate the plan. Correct mistakes and press Enter or the up arrow button to review. An alarm without AM or PM offers a choice. **Voice replies** reads outcomes aloud. **Activity** keeps up to 30 results in memory for this session. Clear it at any time.
+
+### Offline language support
+
+Choose **Settings → Speech recognition**. Windows Speech is the default. The [optional Whisper setup](docs/whisper.md) adds automatic language detection and 16 language hints on x64 Windows. Select Hindi for Hindi dictation or Whisper · Auto for mixed input. Audio capture is capped at 12 seconds. Transcription can take longer. Review the text and any suggested steps yourself. Dictation has broader language coverage than commands.
+
+Try these typed examples even without the model. Unrecognized phrases never run a partial plan.
+
+| Request | Preview |
+| --- | --- |
+| कैलकुलेटर खोलो | Open Calculator |
+| सुबह सात बजे का अलार्म लगाओ | Prepare 07:00 in Clock |
+| notepad kholo aur phir pachis minute ka timer lagao | Open Notepad, then start a 25 minute timer |
+
+### English examples
 
 | Example | Expected behavior |
 | --- | --- |
@@ -48,7 +64,7 @@ Voice queries for time, date and battery run locally on recognition. Other comma
 
 1. Type **open notepad then start a 25 minute timer**. Inspect the numbered plan without executing it.
 2. Choose **Routines**, enter **study time** in the routine name box and choose **Save routine**. Select the name later to edit or delete it.
-3. Say **run study time** after clicking the orb or **Hey Voice Desk run study time** in wake mode. Review and approve. Keep VoiceDesk open for the timer. A system sound and status indicate expiry. Use **Pause**, **Resume** or **Cancel timer** to control it. A paused timer still occupies the timer slot.
+3. Say **run study time** after clicking the orb. Review and approve. Keep VoiceDesk open for the timer. A system sound and status indicate expiry. Use **Pause**, **Resume** or **Cancel timer** to control it. A paused timer still occupies the timer slot.
 
 Join up to five distinct typed actions with “then” or “and”. Voice accepts single commands, saved routines and two-step phrases such as “open notepad then start a twenty five minute timer”. The first spoken step must open Notepad, Calculator or Clock. Try “wake me up at seven AM”, “please launch Notepad” or “set a timer for twenty minutes”. Put any alarm last. A running timer blocks a second timer plan. A failed step stops remaining work. Completed launches and timers remain in effect. App launches report requests, not proof of readiness.
 
@@ -60,7 +76,7 @@ The experimental draft adapter expects an English Clock window hosted by Applica
 
 ## Optional AI proposals
 
-Type a request such as “I want to take notes for twenty minutes” and choose **AI proposal**. Inspect the full prompt, choose OpenAI or Google Gemini, enter a personal API key for that provider and choose **Send once**. This is a cloud request and may cost money. Never paste credentials into the command box.
+Type a request such as “I want to take notes for twenty minutes” and choose **Ask AI**. Inspect the full prompt, choose OpenAI or Google Gemini, enter a personal API key for that provider and choose **Send once**. This is a cloud request and may cost money. Never paste credentials into the command box.
 
 The provider can propose only the same local commands listed above. Review the steps carefully. **Send once** does not authorize execution. Save a useful proposal as a local routine to reuse it offline. No live API keys are used in tests. Provider availability and end-to-end responses are unverified. See [integration details](docs/integrations.md).
 

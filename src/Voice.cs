@@ -45,7 +45,7 @@ public static class Voice
             string[] minutes = Command.Numbers.Skip(1).Take(59)
                 .Select((n,i) => i < 9 ? "oh " + n : n).ToArray();
             alarm.Append(new GrammarBuilder(new Choices(minutes)) { Culture = culture }, 0, 1);
-            alarm.Append(new Choices("AM", "PM"));
+            alarm.Append(new GrammarBuilder(new Choices("AM", "PM")) { Culture = culture }, 0, 1);
             var timer = new GrammarBuilder { Culture = culture };
             timer.Append("start a");
             timer.Append(new Choices(Command.Numbers.Skip(1).ToArray()));

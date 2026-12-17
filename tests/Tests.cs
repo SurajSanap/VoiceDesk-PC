@@ -192,6 +192,7 @@ class Tests
             Audio("stop listening", "cancel", true);
             Audio("set a timer for twenty minutes", "set a timer for twenty minutes", false);
             Audio("wake me up at seven AM", "wake me up at seven am", false);
+            Audio("set an alarm for seven", "set an alarm for seven", false);
             Audio("please launch notepad", "please launch notepad", false);
             Audio("how much battery is left", "how much battery is left", false);
             Audio("open notepad then start a twenty five minute timer", "open notepad then start a twenty five minute timer", false);
