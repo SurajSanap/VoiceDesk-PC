@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 // Optional local dictation. Output is editable text, never a command or approval.
 public static class Whisper
 {
-    static readonly string Folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "whisper");
+    static readonly string Folder = Path.Combine(Path.GetDirectoryName(typeof(Whisper).Assembly.Location), "whisper");
     static readonly string[] Languages = "auto en hi mr es fr de it ja zh ko pt ta te bn gu ur".Split(' ');
     const string Model = "ggml-base.bin";
     const string ModelHash = "60ED5BC3DD14EEA856493D334349B405782DDCAF0028D4B5DF4088345FBA2EFE";

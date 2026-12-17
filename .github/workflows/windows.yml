@@ -16,3 +16,6 @@ jobs:
       - name: Compile and test without desktop or microphone access
         shell: powershell
         run: .\build.ps1 -Test
+      - name: Check local transcription safeguards without downloading models
+        shell: powershell
+        run: .\tools\Whisper-Test.ps1

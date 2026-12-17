@@ -9,8 +9,13 @@ try {
         "/reference:$($type.Assembly.Location)"
     }
     $out = if ($Preview) { 'bin\preview' } else { 'bin' }
+    foreach ($assembly in 'PresentationCore','PresentationFramework','System.Xaml') {
+        Add-Type -AssemblyName $assembly
+        $loaded = [AppDomain]::CurrentDomain.GetAssemblies() | Where-Object { $_.GetName().Name -eq $assembly } | Select-Object -First 1
+        $refs += "/reference:$($loaded.Location)"
+    }
     New-Item -ItemType Directory -Force $out | Out-Null
-    & $compiler /nologo /codepage:65001 /warnaserror /target:winexe "/out:$out\VoiceDesk.exe" @refs /reference:System.Net.Http.dll,System.Web.Extensions.dll,System.Runtime.Serialization.dll src\*.cs
+    & $compiler /nologo /codepage:65001 /warnaserror /target:winexe "/out:$out\VoiceDesk.exe" @refs /reference:System.Net.Http.dll,System.Web.Extensions.dll,System.Runtime.Serialization.dll /win32manifest:src\VoiceDesk.manifest /win32icon:src\VoiceDesk.ico /resource:src\Workspace.xaml,Workspace.xaml src\*.cs
     if ($LASTEXITCODE) { throw 'Build failed' }
     Copy-Item src\App.config "$out\VoiceDesk.exe.config"
     if ($Test -or $SpeechTest) {
@@ -18,6 +23,8 @@ try {
         if ($LASTEXITCODE) { throw 'Test build failed' }
         & ".\$out\Tests.exe" "$SpeechTest"
         if ($LASTEXITCODE) { throw 'Tests failed' }
+        & powershell.exe -NoProfile -NonInteractive -STA -File .\tests\WorkspaceTests.ps1 -Executable ".\$out\VoiceDesk.exe"
+        if ($LASTEXITCODE) { throw 'Workspace tests failed' }
     }
 } finally {
     Pop-Location
