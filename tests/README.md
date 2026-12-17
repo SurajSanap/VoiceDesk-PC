@@ -8,4 +8,6 @@ Use a test desktop without sensitive data. Start with Clock dialogs closed. Neve
 4. With microphone access disabled try Listen once. Confirm typing still works. With a consenting tester, enable access, test speech, silence, Escape and background audio. Verify no dispatch before review and that Windows releases the microphone. Do not retain recordings.
 5. Repeat with keyboard only and Narrator. Record missing names, status announcements and focus failures. Check high contrast and display scaling. Do not assume voice approval or full hands-free use.
 
-Local development verified the typed time and unknown-command UI, synthetic calculator speech, adapter launches and a canceled 19:35 draft. End-to-end microphone and assistive technology testing remain open.
+Local development verified the typed time and unknown-command UI, synthetic calculator speech, adapter launches and canceled 07:00 and 19:35 drafts. End-to-end microphone and assistive technology testing remain open.
+
+Regression check for URI activation: leave a 07:00 draft open, request 12 PM and then request Open Clock. Both should report an existing dialog. Confirm the original time remains unchanged and cancel it. Reactivating the Clock URI before checking the dialog can discard unsaved input.

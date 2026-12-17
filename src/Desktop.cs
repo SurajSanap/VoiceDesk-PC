@@ -72,6 +72,11 @@ public static class Desktop
         }
         if (command.Kind != Operation.Alarm && command.Kind != Operation.Clock)
             throw new InvalidOperationException();
+        // URI activation can dismiss an unsaved flyout before the post-launch check.
+        var existing = Window();
+        if (existing != null && Find(existing, "EditFlyout") != null)
+            return "Finish the existing Clock dialog first.";
+        stop.ThrowIfCancellationRequested();
         Process.Start(new ProcessStartInfo("ms-clock:") { UseShellExecute = true });
         if (command.Kind == Operation.Clock) return "Clock launch requested.";
 
