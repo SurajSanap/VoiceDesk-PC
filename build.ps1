@@ -1,4 +1,4 @@
-param([switch]$Test, [switch]$SpeechTest)
+param([switch]$Test, [switch]$SpeechTest, [switch]$Preview)
 $ErrorActionPreference = 'Stop'
 Push-Location $PSScriptRoot
 try {
@@ -8,14 +8,15 @@ try {
     $refs = foreach ($type in @([System.Speech.Recognition.SpeechRecognitionEngine], [Windows.Automation.AutomationElement], [Windows.Automation.AutomationPattern], [Windows.Point])) {
         "/reference:$($type.Assembly.Location)"
     }
-    New-Item -ItemType Directory -Force bin | Out-Null
-    & $compiler /nologo /warnaserror /target:winexe /out:bin\VoiceDesk.exe @refs src\*.cs
+    $out = if ($Preview) { 'bin\preview' } else { 'bin' }
+    New-Item -ItemType Directory -Force $out | Out-Null
+    & $compiler /nologo /warnaserror /target:winexe "/out:$out\VoiceDesk.exe" @refs src\*.cs
     if ($LASTEXITCODE) { throw 'Build failed' }
-    Copy-Item src\App.config bin\VoiceDesk.exe.config
+    Copy-Item src\App.config "$out\VoiceDesk.exe.config"
     if ($Test -or $SpeechTest) {
-        & $compiler /nologo /warnaserror /out:bin\Tests.exe @refs /reference:bin\VoiceDesk.exe tests\Tests.cs
+        & $compiler /nologo /warnaserror "/out:$out\Tests.exe" @refs "/reference:$out\VoiceDesk.exe" tests\Tests.cs
         if ($LASTEXITCODE) { throw 'Test build failed' }
-        & .\bin\Tests.exe "$SpeechTest"
+        & ".\$out\Tests.exe" "$SpeechTest"
         if ($LASTEXITCODE) { throw 'Tests failed' }
     }
 } finally {

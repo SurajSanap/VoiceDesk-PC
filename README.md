@@ -2,7 +2,7 @@
 
 A Windows assistant for people who want to control desktop apps by voice and see exactly what will happen first. Our first workflow is preparing an alarm in Windows Clock for the user to save.
 
-**Windows prototype** · Local grammar, typed fallback and one-time approvals. No cloud keys, background listener, telemetry or administrator access required.
+**Windows 0.2 preview** · Local speech, saved routines, focus timers and one-time approvals. No cloud keys, background listener, telemetry or administrator access required.
 
 ## Run from source
 
@@ -15,7 +15,11 @@ cd VoiceDesk-PC
 .\bin\VoiceDesk.exe
 ```
 
-Type and press Enter, or choose **Listen once**, speak one example, check the text and select **Review**. Escape stops listening while VoiceDesk has focus. Listening ends after one result or a roughly ten-second timeout. Speech can match the wrong command. Correct it before review. Deny the confirmation to cancel an app action.
+If another copy is open, build alongside it with `.\build.ps1 -Preview -Test` and run `.\bin\preview\VoiceDesk.exe`.
+
+Type and press Enter or choose **Listen once** for a single command (up to ten seconds). **Hey VoiceDesk** starts a foreground listening window of up to one minute. Say “Hey Voice Desk what time is it” as one utterance. Say “cancel” during capture or press Escape. Changing windows cancels capture. The wake session ends after one accepted phrase. This is a grammar match and can mishear background audio.
+
+Voice queries for time and date run locally on recognition. Other commands populate the plan. Correct mistakes and choose **Review** to approve the exact list once. **Speak results** reads outcomes aloud using the installed voice. Leave it off in shared spaces.
 
 | Example | Expected behavior |
 | --- | --- |
@@ -23,9 +27,23 @@ Type and press Enter, or choose **Listen once**, speak one example, check the te
 | Open Calculator | Ask before launching Calculator |
 | Open Clock | Ask before requesting Windows Clock |
 | Set an alarm for seven AM | Ask before preparing a 07:00 draft in Clock |
-| Set an alarm for 7:35 PM | Typed minutes, 19:35 draft |
+| Set an alarm for seven thirty five PM | 19:35 draft, also accepts typed 7:35 PM |
+| Set an alarm for seven oh five AM | 07:05 draft |
+| What day is it | Show local date |
+| Open Notepad | Request the Windows text editor |
+| Start a twenty five minute timer | One local countdown from 1 to 60 minutes |
 
-**An alarm is only created when you choose Save in Clock.** Check the actual time, AM/PM, repeat settings and sound first. Voice supports whole hours only. No dates or recurrence commands. Avoid editing Clock during automation. Stop is cooperative and cannot undo work or interrupt a hung Windows call. If focus moved to Clock, cancel its draft there.
+## Build a routine
+
+1. Type **open notepad then start a 25 minute timer**. Inspect the numbered plan without executing it.
+2. Enter **study time** in the routine name box and choose **Save routine**. Select the name later to edit or delete it.
+3. Say **run study time** with Listen once or **Hey Voice Desk run study time** in wake mode. Review and approve. Keep VoiceDesk open for the timer. A system sound and status indicate expiry. Use **Cancel timer** to end it early.
+
+Join up to five distinct typed actions with “then” or “and”. Voice accepts a single command or saved routine. Put any alarm last. A running timer blocks a second timer plan. A failed step stops remaining work. Completed launches and timers remain in effect. App launches report requests, not proof of readiness.
+
+Save up to 20 routines with names of 1–4 English words (32 characters maximum). Explicitly saved steps are stored in plain text in %LOCALAPPDATA%\VoiceDesk\routines.txt. Avoid private names. Use one editor at a time. No audio or activity history is written to disk.
+
+**An alarm is only created when you choose Save in Clock.** Check the actual time, AM/PM, repeat settings and sound first. No dates or recurrence commands. Avoid editing Clock during automation. Stop is cooperative and cannot undo work or interrupt a hung Windows call. If focus moved to Clock, cancel its draft there.
 
 The experimental draft adapter expects an English Clock window hosted by ApplicationFrameHost and specific accessibility IDs. Tested on Clock 11.2610.8.0 with 24-hour display. Other hosts, locales, updates or existing dialogs can prevent verification. If it fails, inspect Clock for a partial draft, cancel it and add the alarm manually. Check sleep and notification settings before relying on alerts.
 
@@ -33,6 +51,6 @@ The experimental draft adapter expects an English Clock window hosted by Applica
 
 Run `.\build.ps1 -Test` for offline parser and approval checks. Optional `.\build.ps1 -SpeechTest` adds an in-memory synthesized speech test with an English Windows voice. See [manual checks](tests/README.md). No live microphone test runs in CI.
 
-Next are hands-free cancellation, routine rehearsal and read-only provider pilots. Wake phrases, AI services and executable plugins are design work only. Read the [evidence](docs/research.md), [design and roadmap](docs/design.md) and [integration contract](docs/integrations.md). Follow [issues](https://github.com/SurajSanap/VoiceDesk-PC/issues) or [discuss a workflow](https://github.com/SurajSanap/VoiceDesk-PC/discussions).
+Next are real microphone and accessibility pilots and read-only integrations. Read the [evidence](docs/research.md), [design and roadmap](docs/design.md) and [integration contract](docs/integrations.md). Follow [issues](https://github.com/SurajSanap/VoiceDesk-PC/issues) or [discuss a workflow](https://github.com/SurajSanap/VoiceDesk-PC/discussions).
 
 [Contributing](CONTRIBUTING.md) · [Community standards](CODE_OF_CONDUCT.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
