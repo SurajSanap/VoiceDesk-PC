@@ -3,6 +3,8 @@ using System.IO;
 using System.Speech.Synthesis;
 using System.Threading;
 using System.Threading.Tasks;
+using System.Text;
+using System.Linq;
 
 class Tests
 {
@@ -13,8 +15,55 @@ class Tests
         count++;
     }
 
+    static byte[] Fixture(bool gemini, Planner plan, string action)
+    {
+        string marker = plan.Prompt.Split('\n')[0].Split(' ').Last();
+        string text = marker + " " + action;
+        string json = gemini
+            ? "{\"candidates\":[{\"finishReason\":\"STOP\",\"content\":{\"parts\":[{\"text\":\"" + text + "\"}]}}]}"
+            : "{\"status\":\"completed\",\"output\":[{\"type\":\"message\",\"role\":\"assistant\",\"content\":[{\"type\":\"output_text\",\"text\":\"" + text + "\"}]}]}";
+        return Encoding.UTF8.GetBytes(json);
+    }
+
+    static void Reject(Planner plan, byte[] reply)
+    {
+        bool refused = false;
+        try { plan.Read(reply); }
+        catch (InvalidDataException) { refused = true; }
+        catch (InvalidOperationException) { refused = true; }
+        catch (System.Xml.XmlException) { refused = true; }
+        Check(refused, "unsafe response");
+    }
+
+    static void Providers()
+    {
+        foreach (bool gemini in new[] { false, true })
+        {
+            string request = "take notes for 25 minutes";
+            var plan = new Planner(gemini, request);
+            Check(plan.Payload().Contains(request) && plan.Endpoint.StartsWith("https://"), "request");
+            string action = "open notepad then start a 25 minute timer";
+            var fixture = Fixture(gemini, plan, action);
+            Check(plan.Read(fixture) == action, "valid proposal");
+            Reject(plan, fixture);
+            Reject(new Planner(gemini, request), fixture);
+            Reject(new Planner(gemini, request), Encoding.UTF8.GetBytes("{"));
+            Reject(new Planner(gemini, request), new byte[65537]);
+            foreach (string bad in new[] { "open cmd", "open clock then delete files", "run study time",
+                "open calculator\\nopen notepad", "NONE", "start a 90 minute timer" })
+            {
+                var scoped = new Planner(gemini, request);
+                Reject(scoped, Fixture(gemini, scoped, bad));
+            }
+            var incomplete = new Planner(gemini, request);
+            string raw = Encoding.UTF8.GetString(Fixture(gemini, incomplete, action));
+            Reject(incomplete, Encoding.UTF8.GetBytes(raw.Replace(gemini ? "STOP" : "completed", "incomplete")));
+        }
+    }
+
     static void Main(string[] args)
     {
+        Providers();
         foreach (string bad in new[] { null, "", "open cmd", "open clock && calc",
             "set an alarm for 7", "set an alarm for 13 PM", "set an alarm for 7:60 AM",
             "set an alarm for zero AM", "set an alarm for 0 PM", "open calculator then reboot",
