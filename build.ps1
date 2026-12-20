@@ -15,7 +15,7 @@ try {
         $refs += "/reference:$($loaded.Location)"
     }
     New-Item -ItemType Directory -Force $out | Out-Null
-    & $compiler /nologo /codepage:65001 /warnaserror /target:winexe "/out:$out\VoiceDesk.exe" @refs /reference:System.Net.Http.dll,System.Web.Extensions.dll,System.Runtime.Serialization.dll /win32manifest:src\VoiceDesk.manifest /win32icon:src\VoiceDesk.ico /resource:src\Workspace.xaml,Workspace.xaml /resource:src\Live.xaml,Live.xaml src\*.cs
+    & $compiler /nologo /codepage:65001 /warnaserror /target:winexe "/out:$out\VoiceDesk.exe" @refs /reference:System.IO.Compression.dll,System.Net.Http.dll,System.Web.Extensions.dll,System.Runtime.Serialization.dll /win32manifest:src\VoiceDesk.manifest /win32icon:src\VoiceDesk.ico /resource:src\Workspace.xaml,Workspace.xaml /resource:src\Live.xaml,Live.xaml src\*.cs
     if ($LASTEXITCODE) { throw 'Build failed' }
     Copy-Item src\App.config "$out\VoiceDesk.exe.config"
     if ($Test -or $SpeechTest) {

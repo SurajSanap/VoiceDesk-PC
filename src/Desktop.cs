@@ -78,6 +78,25 @@ public static class Desktop
     public static string Run(Command command, CancellationToken stop)
     {
         stop.ThrowIfCancellationRequested();
+        if (command.Kind == Operation.Explorer)
+        {
+            string path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "explorer.exe");
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = false });
+            return "File Explorer launch requested.";
+        }
+        string settings = null;
+        switch (command.Kind)
+        {
+            case Operation.Display: settings = "ms-settings:display"; break;
+            case Operation.Sound: settings = "ms-settings:sound"; break;
+            case Operation.Bluetooth: settings = "ms-settings:bluetooth"; break;
+            case Operation.Wifi: settings = "ms-settings:network-wifi"; break;
+        }
+        if (settings != null)
+        {
+            Process.Start(new ProcessStartInfo(settings) { UseShellExecute = true });
+            return command.Describe() + " requested. Make any changes yourself.";
+        }
         if (command.Kind == Operation.Calculator || command.Kind == Operation.Notepad)
         {
             string exe = command.Kind == Operation.Calculator ? "calc.exe" : "notepad.exe";

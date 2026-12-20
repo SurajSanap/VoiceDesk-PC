@@ -59,6 +59,7 @@ public sealed partial class App
         window.Height = Math.Min(area.Height*.94, window.Height);
         Get<Grid>("Waves").Children.Add(art);
         input = Get<TextBox>("Input");
+        SetupMenu();
         Click("Winmin", () => window.WindowState = WindowState.Minimized);
         Click("Winexpand", () => window.WindowState = window.WindowState == WindowState.Maximized ?
             WindowState.Normal : WindowState.Maximized);
@@ -87,10 +88,13 @@ public sealed partial class App
         Click("Morning", () => CompleteTime("am"));
         Click("Evening", () => CompleteTime("pm"));
         Click("Dismiss", () => { input.Clear(); Preview(); });
-        Click("Review", async () => await Review());
+        Click("Review", async () => {
+            if (Current() == null && Node("Clarify").Visibility != Visibility.Visible) await AskLocal();
+            else await Review();
+        });
         Click("Yes", Confirm);
         Click("No", CloseDialog);
-        Click("AI", Propose);
+        Click("AI", () => { Navigate("Assistant"); Propose(); });
         Click("OpenAI", () => SetProvider(false));
         Click("Gemini", () => SetProvider(true));
         Get<PasswordBox>("Key").PasswordChanged += delegate {
@@ -105,8 +109,8 @@ public sealed partial class App
         });
         Click("Stop", Stop);
         Click("Listen", async () => { if (active != null) Stop(); else await Capture(false,false); });
-        Click("Dictate", async () => await Capture(false,true));
-        Click("Wake", WakeOptions);
+        Click("Dictate", async () => { Navigate("Assistant"); await Capture(false,true); });
+        Click("Wake", () => { Navigate("Assistant"); WakeOptions(); });
         Click("Here", async () => { CloseDialog(); await Capture(false,false,true); });
         SetupAccess();
         SetupRoutines();
@@ -121,31 +125,21 @@ public sealed partial class App
 
     void Adapt(double w, double h)
     {
-        Show("Logo",w>=890);
-        Show("State",w>=650);
-        var tabsPanel = Get<StackPanel>("Tabs");
-        tabsPanel.HorizontalAlignment = w>=890 ? HorizontalAlignment.Center : HorizontalAlignment.Left;
-        foreach (var t in tabs)
-        {
-            var b = Btn("Tab"+t);
-            b.Padding = new Thickness(w<750 ? 8 : 13,9,w<750 ? 8 : 13,9);
-            var items = ((StackPanel)b.Content).Children;
-            items[0].Visibility = w<750 ? Visibility.Collapsed : Visibility.Visible;
-            ((TextBlock)items[1]).Margin = new Thickness(w<750 ? 0 : 8,0,0,0);
-        }
-        Get<System.Windows.Controls.Primitives.UniformGrid>("Cards").Columns = w<755 ? 2 : 4;
-        double height = Math.Max(145,Math.Min(330, h-(h<740 ? 524 : 565)));
+        double height = Math.Max(116, Math.Min(360, h - (h < 620 ? 345 : 400)));
+        if (input.Text.Trim().Length != 0) height = Math.Max(96, height - 92);
         Node("Artwork").Height = height;
-        Btn("Listen").Width = Btn("Listen").Height = height * .47;
-        Label("Headline").FontSize = w < 750 ? 30 : 38;
-        Node("QuickPanel").Margin = new Thickness(0, h < 740 ? 14 : 28,0,0);
-        Node("Composer").Margin = new Thickness(0, h < 740 ? 16 : 26,0,0);
-        Node("Strip").Margin = new Thickness(w<690 ? 14 : 30, h<740 ? 8 : 14,w<690 ? 14 : 30,0);
+        Btn("Listen").Width = Btn("Listen").Height = height * .53;
+        Label("Headline").FontSize = w < 750 || h < 620 ? 31 : 40;
+        Node("Stage").Margin = new Thickness(0,0,0,h < 620 ? 12 : 50);
+        Node("QuickPanel").Margin = new Thickness(0, h < 620 ? 8 : 16,0,0);
+        Node("Composer").Margin = new Thickness(0, h < 620 ? 14 : 30,0,0);
+        Node("Strip").Margin = new Thickness(0,h < 620 ? 8 : 22,0,0);
     }
 
     void Navigate(string name)
     {
         if (modal || active != null) return;
+        if (menuOpen) Menu(false);
         page = name;
         foreach (var tab in tabs) { Show(tab,tab==name); Choose(Btn("Tab"+tab), tab==name); }
         Get<ScrollViewer>("Scroll").ScrollToTop();
@@ -158,13 +152,14 @@ public sealed partial class App
     {
         if (e.Key == Key.Escape)
         {
-            if (modal) CloseDialog();
+            if (menuOpen) Menu(false);
+            else if (modal) CloseDialog();
             else if (active != null) Stop();
             else if (page != "Assistant") Navigate("Assistant");
             else { input.Clear(); Preview(); }
             e.Handled = true;
         }
-        if (modal) return;
+        if (modal || menuOpen) return;
         if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control)
         {
             e.Handled = true;
@@ -178,7 +173,7 @@ public sealed partial class App
         else if (e.Key == Key.Enter && input.IsKeyboardFocusWithin && !e.IsRepeat)
         {
             e.Handled = true;
-            Btn("Review").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (Btn("Review").IsEnabled) Btn("Review").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         }
     }
 
@@ -211,11 +206,14 @@ public sealed partial class App
         bool missingTime = !empty && plan==null && input.Text.Length<=396 &&
             Plan.Parse(Language.Normalize(input.Text.Trim()+" am"))!=null &&
             Plan.Parse(Language.Normalize(input.Text.Trim()+" pm"))!=null;
+        if (window.ActualWidth > 0 && (Node("QuickPanel").Visibility == Visibility.Visible) != empty)
+            Adapt(window.ActualWidth,window.ActualHeight);
         Show("Clarify",missingTime);
         Show("Placeholder", input.Text.Length == 0);
-        Btn("Review").IsEnabled = active == null && plan != null;
+        Btn("Review").IsEnabled = active == null && !empty && !missingTime;
+        Btn("Review").ToolTip = plan == null ? "Plan locally (Enter)" : "Review command (Enter)";
         Label("PlanText").Text = empty ? "" : missingTime ? "Did you mean AM or PM for the alarm?" : plan == null ?
-            "No matching action yet. Try a quick action, a saved routine, or Ask AI." : plan.Preview;
+            (localReady ? "Press Enter to plan this request with Qwen3 on this PC." : "Press Enter to set up local AI, or choose Ask cloud AI in the menu.") : plan.Preview;
         Label("Result").Text = "";
         Show("ResultPanel", !empty);
         Show("QuickPanel", empty);
@@ -268,7 +266,7 @@ public sealed partial class App
     CancellationToken Begin(string text)
     {
         active = new CancellationTokenSource();
-        foreach (var name in new[] { "Tabs","Composer","QuickPanel","Dictate","Wake","Mini","Live","Speak","Dismiss" })
+        foreach (var name in new[] { "Tabs","Menu","Composer","QuickPanel","Dictate","Wake","Mini","Live","Speak","Dismiss" })
             Node(name).IsEnabled = false;
         Show("Stop",true);
         Show("MicSymbol",false);
@@ -283,14 +281,14 @@ public sealed partial class App
         active.Dispose();
         active = null;
         if (closed) return;
-        foreach (var name in new[] { "Tabs","Composer","QuickPanel","Dictate","Wake","Mini","Live","Speak","Dismiss" })
+        foreach (var name in new[] { "Tabs","Menu","Composer","QuickPanel","Dictate","Wake","Mini","Live","Speak","Dismiss" })
             Node(name).IsEnabled = true;
         Show("Stop",false);
         Show("MicSymbol",true);
         Show("StopSymbol",false);
         Label("Headline").Text = "How can I help?";
-        Label("Hint").Text = "Click the mic or press Ctrl + Space to speak";
-        Btn("Review").IsEnabled = Current()!=null;
+        Label("Hint").Text = "Click the orb or press Ctrl + Space to speak";
+        Btn("Review").IsEnabled = input.Text.Trim().Length > 0 && Node("Clarify").Visibility != Visibility.Visible;
         Label("State").Text = Device();
         Label("Mic").Text = "  ·  Mic off";
         if (window.IsActive) input.Focus();

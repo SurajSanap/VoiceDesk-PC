@@ -42,7 +42,7 @@ public sealed partial class App
                 Label("ShortcutNote").Text = "Global voice shortcut off.";
             }
         };
-        Click("Mini", ShowMini);
+        Click("Mini", () => { Navigate("Assistant"); ShowMini(); });
         Click("Live", ShowLive);
         window.PreviewKeyDown += delegate(object sender,KeyEventArgs e) {
             if (e.Key==Key.System && e.SystemKey==Key.F4 && modal) { CloseDialog(); e.Handled=true; }
@@ -63,7 +63,7 @@ public sealed partial class App
     {
         if (closed || active != null || modal || floating || live != null) return;
         live = new LiveSession(language, value =>
-            Plan.Parse(Language.Normalize(value)) != null || value.TrimStart().StartsWith("run ",StringComparison.OrdinalIgnoreCase),
+            localReady || Plan.Parse(Language.Normalize(value)) != null || value.TrimStart().StartsWith("run ",StringComparison.OrdinalIgnoreCase),
             ReturnFromLive);
         window.Hide();
         live.Open();
@@ -77,12 +77,12 @@ public sealed partial class App
         if (text == null) return;
         Navigate("Assistant");
         Example(text);
-        Report("Check the request before review.", true);
+        if (Current() != null) Report("Check the request before review.", true);
     }
 
     async void StartShortcut()
     {
-        if (closed || modal) return;
+        if (closed || modal || menuOpen) return;
         if (live != null) { live.Shortcut(); return; }
         if (active != null) { Stop(); return; }
         Restore();

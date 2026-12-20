@@ -99,6 +99,46 @@ class Tests
         count += LanguageTests.Run();
         count += WakeTests.Run(args.Length > 0 && args[0] == "True");
         Providers();
+        Check(LocalPlanner.ParseOutput("\r\n> open notepad [end of text]\r\n") == "open notepad", "local CLI output");
+        Check(LocalPlanner.ParseOutput("> open notepad then start a 10 minute timer [end of text]") ==
+            "open notepad then start a 10 minute timer", "local plan");
+        foreach (var action in new[] { "open file explorer", "open wifi settings", "open bluetooth settings",
+            "open display settings", "open sound settings" })
+        {
+            var page = Plan.Parse(LocalPlanner.ParseOutput("> " + action + " [end of text]"));
+            Check(page != null && page.NeedsApproval, "approval for " + action);
+            bool dispatched = false;
+            page.Run(p => false, c => { dispatched = true; return Task.FromResult("unexpected"); },
+                s => {}, CancellationToken.None).GetAwaiter().GetResult();
+            Check(!dispatched, "denied system page");
+        }
+        foreach (var bad in new[] { "NONE", "run admin", "open cmd", "open notepad\nopen calculator",
+            "open notepad then delete files", "open sound settings then shutdown", "open wifi settings&cmd",
+            "open file explorer C:\\", "ms-settings:privacy", "start a 70 minute timer", new string('x',2200) })
+        {
+            bool rejected = false;
+            try { LocalPlanner.ParseOutput("> " + bad + " [end of text]"); } catch (InvalidDataException) { rejected = true; }
+            Check(rejected, "unsupported model output");
+        }
+        foreach (var bad in new[] { null, "", "open notepad", "> open notepad", "> open notepad [end of text] junk" })
+        {
+            bool rejected = false;
+            try { LocalPlanner.ParseOutput(bad); } catch (InvalidDataException) { rejected = true; }
+            Check(rejected, "incomplete local response");
+        }
+        foreach (var bad in new[] { "", "\nopen calculator", "<|im_end|>", new string('x',401) })
+        {
+            bool rejected = false;
+            try { LocalPlanner.Suggest(bad,CancellationToken.None).GetAwaiter().GetResult(); }
+            catch (ArgumentException) { rejected = true; }
+            Check(rejected, "invalid local prompt");
+        }
+        try
+        {
+            LocalPlanner.Suggest("open calculator",new CancellationToken(true)).GetAwaiter().GetResult();
+            Check(false,"canceled local planning started");
+        }
+        catch (OperationCanceledException) { Check(true,"local pre-cancellation"); }
         foreach (string bad in new[] { null, "", "open cmd", "open clock && calc",
             "set an alarm for 7", "set an alarm for 13 PM", "set an alarm for 7:60 AM",
             "set an alarm for zero AM", "set an alarm for 0 PM", "open calculator then reboot",

@@ -25,7 +25,7 @@ class WhisperTests
         {
             File.WriteAllText(model, "abc");
             File.WriteAllText(engine, "abc");
-            using (var pack = new Whisper.PackLease(folder, names))
+            using (var pack = new PackLease(folder, names))
             {
                 Assert(pack.FileDigest(names[0]) == "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD",
                     "hash of held file");
@@ -52,7 +52,7 @@ class WhisperTests
             {
                 try
                 {
-                    using (new Whisper.PackLease(folder, names))
+                    using (new PackLease(folder, names))
                         Assert(false, "exclusive writer ignored");
                 }
                 catch (IOException) { Assert(true, "pack already in use rejected"); }
