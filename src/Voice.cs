@@ -26,7 +26,35 @@ public static class Voice
         }
     }
 
-    public static SpeechRecognitionEngine Create(bool wake = false, string[] names = null, bool dictate = false)
+    // Keep exact, short follow-ups competitive with free-form dictation.
+    // Never seed a grammar from untrusted labels on another application's window.
+    static Grammar LiveGrammar(CultureInfo culture)
+    {
+        var location = new GrammarBuilder { Culture = culture };
+        location.Append(new Choices("show", "show me", "find", "highlight", "where is", "point to", "click", "press"));
+        location.Append(new GrammarBuilder("the") { Culture = culture }, 0, 1);
+        location.Append(new Choices("history", "settings", "search", "file", "edit", "view", "help", "home",
+            "save", "open", "print", "zoom", "undo", "redo", "share", "menu", "new tab", "back", "forward",
+            "bookmarks", "downloads", "favorites", "refresh", "reload", "tools", "preferences", "close", "copy", "paste",
+            "alarms", "timer", "stopwatch", "plus", "minus", "multiply", "divide", "equals", "clear",
+            "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"));
+        location.Append(new GrammarBuilder(new Choices("button", "tab")) { Culture = culture }, 0, 1);
+        var math = new GrammarBuilder { Culture = culture };
+        math.Append(new Choices("calculate", "compute", "what is"));
+        var numbers = new[] { "zero" }.Concat(Command.Numbers.Skip(1)).ToArray();
+        math.Append(new Choices(numbers));
+        math.Append(new Choices("plus","minus","times","divided by","multiplied by"));
+        math.Append(new Choices(numbers));
+        var options = new Choices("stop","cancel","stop listening","next","next one","previous","previous one",
+            "show it again","again","press it","click it","press that","click that","do it");
+        options.Add(Command.Simple);
+        options.Add(location,math);
+        var request = new GrammarBuilder { Culture = culture };
+        request.Append(options);
+        return new Grammar(request) { Name = "Live" };
+    }
+
+    public static SpeechRecognitionEngine Create(bool wake = false, string[] names = null, bool dictate = false, bool live = false)
     {
         var culture = CultureInfo.GetCultureInfo("en-US");
         var engine = new SpeechRecognitionEngine(culture);
@@ -36,7 +64,8 @@ public static class Voice
             engine.EndSilenceTimeoutAmbiguous = TimeSpan.FromMilliseconds(1100);
             if (dictate)
             {
-                engine.LoadGrammar(new DictationGrammar());
+                if (live) engine.LoadGrammar(LiveGrammar(culture));
+                engine.LoadGrammar(new DictationGrammar { Weight = live ? 0.45f : 1f });
                 return engine;
             }
             var alarm = new GrammarBuilder { Culture = culture };
@@ -89,10 +118,10 @@ public static class Voice
     }
 
     public static string Listen(CancellationToken stop, bool wake, string[] names, bool dictate,
-        IProgress<SoundUpdate> progress, Stream sample = null)
+        IProgress<SoundUpdate> progress, Stream sample = null, bool live = false)
     {
         stop.ThrowIfCancellationRequested();
-        using (var engine = Create(wake, names, dictate))
+        using (var engine = Create(wake, names, dictate, live))
         {
             var completed = new TaskCompletionSource<bool>();
             var done = ((IAsyncResult)completed.Task).AsyncWaitHandle;
@@ -124,7 +153,8 @@ public static class Voice
                 if (stop.IsCancellationRequested || text != null) return;
                 var r = e.Result;
                 string match = dictate ? r.Text.Trim() : session.Accept(r.Text, r.Confidence, watch.ElapsedMilliseconds);
-                if (dictate && (match.Length == 0 || match.Length > 400 || r.Confidence < .45f)) match = null;
+                if (dictate && (match.Length == 0 || match.Length > 400 ||
+                    !(r.Confidence >= (live && r.Grammar.Name == "Live" ? .65f : .45f)))) match = null;
                 if (match == null && session.Ready(watch.ElapsedMilliseconds))
                     progress.Report(new SoundUpdate { Caption = wake ? "Go ahead, I am listening" : "Please repeat your command",
                         FollowUntil = session.FollowUntil });

@@ -194,6 +194,36 @@ static class LiveTests
         finally { app.Close(); }
     }
 
+    static void SpeechFixture()
+    {
+        using (var synth = new System.Speech.Synthesis.SpeechSynthesizer())
+        {
+            Action<string,LiveIntent,string> hear = (phrase, intent, target) => {
+                using (var wav = new System.IO.MemoryStream())
+                {
+                    synth.SetOutputToWaveStream(wav);
+                    synth.Speak(phrase);
+                    synth.SetOutputToNull();
+                    wav.Position = 0;
+                    var text = System.Threading.Tasks.Task.Run(() =>
+                        Voice.Listen(CancellationToken.None,false,null,true,new Progress<SoundUpdate>(),wav,true)).GetAwaiter().GetResult();
+                    var request = LiveRequest.Parse(text);
+                    Check(request.Intent == intent && request.Target == target, "synthetic Live speech " + phrase);
+                }
+            };
+            hear("show me history",LiveIntent.Find,"history");
+            hear("calculate twelve times eight",LiveIntent.Calculate,"C12*8=");
+            hear("press it",LiveIntent.Press,"");
+            hear("show me the plus button",LiveIntent.Find,"plus");
+            hear("next",LiveIntent.Next,"");
+            hear("previous",LiveIntent.Previous,"");
+            hear("stop listening",LiveIntent.Stop,"");
+            hear("calculate six plus six",LiveIntent.Calculate,"C6+6=");
+            hear("find bookmarks",LiveIntent.Find,"bookmarks");
+            Console.WriteLine("Speech fixture passed.");
+        }
+    }
+
     static void RealControls()
     {
         var panel = new StackPanel();
@@ -205,8 +235,8 @@ static class LiveTests
         panel.Children.Add(new TextBox { Text="Private fixture", Height=32 });
         panel.Children.Add(new Button { Content="View history", Height=40 });
         panel.Children.Add(new Button { Content="History", Height=40 });
-        var sample = new Window { Title="VoiceDesk UI test", Width=310, Height=240,
-            ShowActivated=false, Topmost=true, WindowStartupLocation=WindowStartupLocation.CenterScreen, Content=panel };
+        var sample = new Window { Title="VoiceDesk UI test", Width=310, Height=240, ResizeMode=ResizeMode.NoResize,
+            ShowActivated=false, Topmost=true, Left=SystemParameters.WorkArea.Left+36, Top=SystemParameters.WorkArea.Top+48, Content=panel };
         var outline = new GuideOutline();
         try
         {
@@ -236,10 +266,19 @@ static class LiveTests
                 var secret = System.Threading.Tasks.Task.Run(() => scanOwn("private"));
                 Wait(() => secret.IsCompleted, "secret timed out");
                 Check(secret.GetAwaiter().GetResult().Length == 0, "ignore text field");
-                outline.Show(results[0].Area);
-                Check(!outline.Area.IsEmpty,"outline placement");
-                Check(selected.AtTarget(results[0].Area), "non-activating click-through outline");
-                outline.Hide();
+                foreach (var hit in results)
+                {
+                    Check(selected.AtTarget(hit.Area), "test button uncovered before outline, expected area " +
+                        hit.Area + " in window at " + sample.PointToScreen(new Point(0,0)));
+                    outline.Show(hit.Area);
+                    Check(!outline.Area.IsEmpty, "outline placement");
+                    bool drawn = false;
+                    Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.Loaded, (Action)(() => drawn = true));
+                    Wait(() => drawn, "outline render");
+                    Check(outline.ClickThrough, "outline stays non-activating and transparent");
+                    Check(selected.AtTarget(hit.Area), "control reachable through outline");
+                    outline.Hide();
+                }
                 Check(!GuideWindow.IsCalculator(process.Id), "reject unpackaged process");
                 var verify = System.Threading.Tasks.Task.Run(() => selected.CheckKeys("+",hwnd,none));
                 Wait(() => verify.IsCompleted, "verify timed out");
@@ -259,7 +298,8 @@ static class LiveTests
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
             Parse();
             Exercise();
-            if (args.Length == 1 && args[0] == "--native") RealControls();
+            if (Array.IndexOf(args, "--speech") >= 0) SpeechFixture();
+            if (Array.IndexOf(args, "--native") >= 0) RealControls();
             Console.WriteLine("{0} Live checks passed",checks);
             return 0;
         }

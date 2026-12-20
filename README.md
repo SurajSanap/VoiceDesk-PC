@@ -42,7 +42,7 @@ Foreground Windows voice queries for time, date and battery run locally on recog
 
 ### Offline language support
 
-Choose **Settings → Speech recognition**. Windows Speech is the default. The [optional Whisper setup](docs/whisper.md) adds automatic language detection and 16 language hints on x64 Windows. Select Hindi for Hindi dictation or Whisper · Auto for mixed input. Audio capture is capped at 12 seconds. Transcription can take longer. Review the text and any suggested steps yourself. Dictation has broader language coverage than commands.
+Choose **Settings → Speech recognition**. Without a model pack, VoiceDesk uses Windows Speech. The [offline installer](docs/whisper.md) adds multilingual Whisper large-v3 Turbo on x64 Windows. With a pack installed, VoiceDesk starts in Whisper English for short commands. Check the engine name on the home screen and wait for **Listening** before speaking. Select Hindi for Hindi dictation or Whisper · Auto for mixed input. Audio capture is capped at 12 seconds. Transcription can take longer. Review the text and any suggested steps yourself. Dictation has broader language coverage than commands.
 
 Try these typed examples even without the model. Unrecognized phrases never run a partial plan.
 

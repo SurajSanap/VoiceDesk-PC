@@ -136,7 +136,8 @@ internal sealed class LiveSession
         Label("WindowName").Text = target == null ? "Choose window" : "Disconnect";
         Label("Placeholder").Text = target == null ? "What would you like to do?" : "Try “show me settings”";
         Label("Hint").Text = pickingUntil != 0 ? "Select a window now" : target == null ?
-            "Local only   ·   Ctrl + Space to speak" : target.Name + "   ·   " +
+            (language == "" ? "Windows Speech" : "Whisper " + Whisper.ModelName + " · " + language.ToUpperInvariant()) +
+            "   ·   Ctrl + Space" : target.Name + "   ·   " +
             TimeSpan.FromSeconds(target.Remaining).ToString(@"m\:ss") + " left";
         if (!listening) Label("Status").Text = "Mic off";
         Get<System.Windows.Shapes.Ellipse>("Lamp").Fill = listening ? Brushes.HotPink : Brushes.LightSlateGray;
@@ -252,6 +253,7 @@ internal sealed class LiveSession
             bool success = false;
             try { await action(token); success = true; }
             catch (OperationCanceledException) { if (!closed) Message("Stopped", "Check the app for any completed steps."); }
+            catch (System.IO.InvalidDataException e) { if (!closed) Message("Check your recording", e.Message); }
             catch (Exception)
             {
                 if (!closed) Message(listening ? "Voice unavailable" : "Couldn’t verify the control",
@@ -278,7 +280,7 @@ internal sealed class LiveSession
         if (closed || (!view.IsActive && !view.Activate()) || !view.IsActive) return;
         listening = true;
         Label("Status").Text = "Starting…";
-        Message("Preparing microphone", "Press Esc to cancel.");
+        Message(language == "" ? "Preparing microphone" : "Checking Whisper " + Whisper.ModelName, "Wait for Listening, then speak. Esc cancels.");
         string transcript = null;
         Work(async token => {
             string text;
@@ -290,7 +292,7 @@ internal sealed class LiveSession
                     if (u.Level >= 0) Label("Status").Text = "Mic " + u.Level + "%";
                     if (u.Caption != null) Label("Detail").Text = u.Caption;
                 });
-                text = await Task.Run(() => Voice.Listen(token,false,null,true,progress));
+                text = await Task.Run(() => Voice.Listen(token,false,null,true,progress,live:true));
             }
             else
             {

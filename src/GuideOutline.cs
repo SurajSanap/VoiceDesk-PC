@@ -16,6 +16,10 @@ internal sealed class GuideOutline
     Window ring;
     IntPtr hwnd;
     internal Rect Area { get; private set; }
+    internal bool ClickThrough
+    {
+        get { return ring != null && !ring.IsActive && (GetWindowLong(hwnd,-20) & 0x08000020) == 0x08000020; }
+    }
 
     internal void Show(Rect area)
     {
@@ -30,17 +34,17 @@ internal sealed class GuideOutline
                     BorderThickness=new Thickness(2), BorderBrush=Brushes.MidnightBlue,
                     CornerRadius=new CornerRadius(11),
                     Child=new Border { BorderThickness=new Thickness(3), BorderBrush=Brushes.Aquamarine,
-                        CornerRadius=new CornerRadius(9), Background=new SolidColorBrush(Color.FromArgb(28,85,255,211)) }
+                        CornerRadius=new CornerRadius(9), Background=Brushes.Transparent }
                 }
             };
             hwnd = new WindowInteropHelper(ring).EnsureHandle();
-            // Click-through, no activation. Never intercept input to the highlighted app.
-            int style = GetWindowLong(hwnd, -20) | 0x20 | 0x08000000;
-            SetWindowLong(hwnd, -20, style);
-            if ((GetWindowLong(hwnd, -20) & style) != style) { Close(); return; }
         }
+        // WPF can update extended styles as a window becomes visible.
+        // Reapply after each Show and verify before positioning over any controls.
+        if (!ring.IsVisible) ring.Show();
+        SetWindowLong(hwnd, -20, GetWindowLong(hwnd, -20) | 0x08000020);
+        if (!ClickThrough) { Hide(); return; }
         Area = area;
-        ring.Show();
         if (!SetWindowPos(hwnd, new IntPtr(-1), (int)area.X - 7, (int)area.Y - 7,
             (int)Math.Ceiling(area.Width) + 14, (int)Math.Ceiling(area.Height) + 14, 0x0010))
             Hide();

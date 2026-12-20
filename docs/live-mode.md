@@ -10,7 +10,7 @@ The [binary distribution hold](preview-review.md) remains in effect. These instr
 
 1. Choose **Live mode** in Assistant or press **Ctrl + L** in the main window. Drag the VoiceDesk label to move the panel away from what you want to see.
 2. Choose **Choose window**, then click the intended app or use Alt + Tab within 15 seconds. Check the selected process and choose **Connect**. Cancel if the name is unexpected or ambiguous. Some packaged apps appear as a generic Windows host.
-3. Type a request and press **Enter**, or use the mic button or **Ctrl + Space** for one utterance. Only the final transcript is interpreted. Windows Speech uses free-form English dictation. The optional local Whisper setting also applies. The guide uses English command phrases and can match labels in other scripts.
+3. Type a request and press **Enter**, or use the mic button or **Ctrl + Space** for one utterance. Only the final transcript is interpreted. Windows Speech combines a grammar for short commands with free-form English dictation. With the [local Whisper pack](whisper.md) installed, Live starts with Whisper English and follows the selection in Settings. Listen for one phrase at a time and wait for the transcript. The guide uses English command phrases and can match labels in other scripts.
 4. Choose **Stop** or press **Esc** in the panel to cancel a request, pending approval, or highlight. When idle, the same controls return to the workspace. The expand icon always returns to the workspace. **Disconnect** ends window access while leaving the panel open.
 
 | Try | What to expect |
@@ -38,6 +38,6 @@ The Windows adapter uses a [worker thread for UI Automation](https://learn.micro
 
 ## Verification
 
-Run `.\tools\Live-Test.ps1` in Windows PowerShell 5.1 to exercise the parser, approval flow, interruption, target changes and compact layouts with simulated controls. The existing `.\build.ps1 -Test` includes this suite. Add `-NativeFixture` to the standalone test script on an interactive Windows desktop to briefly show its own test window, exercise the real accessibility reader, check the outline and reject an unpackaged process. Neither suite selects a user's app or opens the microphone.
+Run `.\tools\Live-Test.ps1` in Windows PowerShell 5.1 to exercise the parser, approval flow, interruption, target changes and compact layouts with simulated controls. The existing `.\build.ps1 -Test` includes this suite. Add `-NativeFixture` to the standalone test script on an interactive Windows desktop to briefly show its own test window, exercise the real accessibility reader, check the outline and reject an unpackaged process. Use `-SpeechFixture` for nine in-memory voice requests with an installed en-US desktop recognizer and English synthesis voice. The suites do not select a user's app or open the microphone.
 
 Before a release, independently check microphone input, keyboard navigation, Narrator, cancellation, multiple monitors and mixed display scaling. Verify the exact Calculator version, handle an obscured keypad, deny the first request, stop a second request mid-sequence and check a new calculation manually. Never use a quarantined build for testing.
