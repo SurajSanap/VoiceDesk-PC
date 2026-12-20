@@ -11,7 +11,7 @@ try {
     }
     [IO.Directory]::CreateDirectory((Join-Path $PWD 'bin')) | Out-Null
     $source = 'src\LiveRequest.cs','src\GuideWindow.cs','src\GuideOutline.cs','src\LiveSession.cs',
-        'src\Command.cs','src\Voice.cs','src\Whisper.cs','tests\LiveTests.cs'
+        'src\Command.cs','src\Voice.cs','src\Whisper.cs','src\PackLease.cs','tests\LiveTests.cs'
     & $compiler /nologo /warnaserror /codepage:65001 /out:bin\LiveTests.exe /win32manifest:src\VoiceDesk.manifest /resource:src\Live.xaml,Live.xaml @refs @source
     if ($LASTEXITCODE) { throw 'Live tests failed to compile.' }
     $options = @()

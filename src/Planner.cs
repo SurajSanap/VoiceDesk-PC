@@ -31,6 +31,7 @@ public sealed class Planner
             : "https://api.openai.com/v1/responses";
         Prompt = "Translate the user request into a single line using only these exact commands: "
             + "open notepad, open calculator, open clock, what time is it, what day is it, battery status, "
+            + "open file explorer, open sound settings, open display settings, open bluetooth settings, open wifi settings, "
             + "start a 25 minute timer (replace 25 with 1 to 60), set an alarm for 7:30 AM (replace time, include AM or PM). "
             + "Join at most five distinct commands with ' then '. Alarm must come last. "
             + "Reject unsupported, ambiguous or partially unsupported requests by returning NONE. "

@@ -1,6 +1,16 @@
 # AI proposals and future connectors
 
-## Implemented preview
+## Local AI
+
+The desktop app uses the [Unsloth Q4_K_M conversion](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/blob/a06e946bb6b655725eafa393f4a9745d460374c9/Qwen3-4B-Instruct-2507-Q4_K_M.gguf) of [Qwen3 4B Instruct 2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) with the [llama.cpp Windows x64 CPU release](https://github.com/ggml-org/llama.cpp/releases/tag/b13548). These are third-party dependencies with their respective licenses. They are separate downloads and are excluded from the source tree.
+
+After confirmation, the installer stages the GGUF and ZIP beside the app. It checks sizes and SHA-256 hashes, extracts only the specified runtime files and publishes the verified directory as `local-ai`. It refuses to replace a pack. To remove or reinstall, close VoiceDesk and move the existing `local-ai` folder to a backup location. A forced shutdown during installation may leave a partial `local-ai-<id>` folder. Check the path and contents before removing any partial downloads.
+
+A local request checks the files, holds read handles during inference and starts one offline completion process with a bounded context and token limit. The prompt travels through standard input. The app does not pass account credentials or cloud chat history as model input. Only a single response that passes the local command parser can populate the editable input. Regular approval rules still apply. A switch in Settings disables automatic planning for unrecognized foreground speech. Dictation and wake sessions always leave a draft for manual review.
+
+Run `.\tools\LocalAI-Test.ps1` after setup for optional model tests that propose actions without dispatching them. CI uses synthetic parser and consent tests without downloading a model.
+
+## Cloud providers
 
 The optional planner uses the [OpenAI Responses API](https://developers.openai.com/api/docs/guides/text) with [GPT-4.1 mini](https://developers.openai.com/api/docs/models/gpt-4.1-mini) or [Google generateContent](https://ai.google.dev/api/generate-content) with [Gemini 3.6 Flash](https://ai.google.dev/gemini-api/docs/models/gemini-3.6-flash). Only synthetic responses have been tested. Accounts, model access and fees vary. This does not connect to a signed-in ChatGPT or Gemini desktop session.
 

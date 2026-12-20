@@ -61,7 +61,7 @@ public sealed partial class App
     {
         if (closed) return;
         bool moving = !On("Still") && SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast;
-        bool visible = !floating && page=="Assistant" && window.IsActive && window.WindowState!=WindowState.Minimized && !modal;
+        bool visible = !menuOpen && !floating && page=="Assistant" && window.IsActive && window.WindowState!=WindowState.Minimized && !modal;
         beat.Interval = TimeSpan.FromMilliseconds(capturing || speaking ? 58 : visible && moving ? 130 : 300);
         if (visible && (moving || art.Active!=capturing))
         {
@@ -109,7 +109,7 @@ public sealed partial class App
         Label("Mic").Text="  ·  Mic starting";
         Get<System.Windows.Shapes.Ellipse>("Dot").Fill=Brushes.HotPink;
         if (floating) { miniListen.Content="Stop"; miniStatus.Text="Preparing mic..."; }
-        bool query=false;
+        bool query=false, planLocally=false;
         bool fromMini=floating;
         try
         {
@@ -160,6 +160,8 @@ public sealed partial class App
             Preview();
             var plan=Current();
             query=!dictate && !wake && language=="" && plan!=null && !plan.NeedsApproval;
+            planLocally = !dictate && !wake && !here && !fromMini && localReady && On("AutoLocal") &&
+                plan == null && Node("Clarify").Visibility != Visibility.Visible;
             if (!query && plan!=null) Report("Check the steps above. Press Enter to review.",true);
         }
         catch (OperationCanceledException) { }
@@ -184,6 +186,7 @@ public sealed partial class App
             End();
         }
         if (query && !closed) await Review();
+        else if (planLocally && !closed && window.IsActive) await AskLocal();
     }
 
     bool Valid(CancellationToken token)

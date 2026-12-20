@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-public enum Operation { Time, Date, Clock, Calculator, Alarm, Notepad, Timer, Battery }
+public enum Operation { Time, Date, Clock, Calculator, Alarm, Notepad, Timer, Battery, Explorer, Sound, Bluetooth, Display, Wifi }
 
 public sealed class Command
 {
@@ -11,7 +11,8 @@ public sealed class Command
     private Command(Operation kind, string target = null) { Kind = kind; Target = target; }
 
     public static readonly string[] Hours = "one two three four five six seven eight nine ten eleven twelve".Split(' ');
-    public static readonly string[] Simple = { "open clock", "open calculator", "what time is it", "open notepad", "what day is it", "battery status" };
+    public static readonly string[] Simple = { "open clock", "open calculator", "what time is it", "open notepad", "what day is it", "battery status",
+        "open file explorer", "open sound settings", "open bluetooth settings", "open display settings", "open wifi settings" };
     public static readonly string[] More = { "launch clock", "launch calculator", "tell me the time", "launch notepad", "what is the date", "how much battery is left" };
     public static readonly string[] Numbers = BuildNumbers();
 
@@ -42,6 +43,11 @@ public sealed class Command
         if (s == Simple[3]) return new Command(Operation.Notepad);
         if (s == Simple[4] || s == Simple[4]+"?") return new Command(Operation.Date);
         if (s == Simple[5]) return new Command(Operation.Battery);
+        if (s == Simple[6]) return new Command(Operation.Explorer);
+        if (s == Simple[7]) return new Command(Operation.Sound);
+        if (s == Simple[8]) return new Command(Operation.Bluetooth);
+        if (s == Simple[9]) return new Command(Operation.Display);
+        if (s == Simple[10] || s == "open wi-fi settings") return new Command(Operation.Wifi);
         Match timer = Regex.Match(s, @"^start a ([0-9]{1,2}|[a-z]+(?: [a-z]+)?) minute timer$");
         if (timer.Success)
         {
@@ -78,6 +84,10 @@ public sealed class Command
         if (IsQuery) return "Show local " + Kind;
         if (Kind == Operation.Timer) return "Start a " + Target + " minute timer in VoiceDesk";
         if (Kind == Operation.Alarm) return "Prepare " + Target + " in Clock (24-hour local time). You must save it.";
+        if (Kind == Operation.Explorer) return "Open File Explorer";
+        if (Kind == Operation.Wifi) return "Open Wi-Fi settings";
+        if (Kind == Operation.Sound || Kind == Operation.Bluetooth || Kind == Operation.Display)
+            return "Open " + Kind + " settings";
         return "Open " + Kind;
     }
 }

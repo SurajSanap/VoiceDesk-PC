@@ -90,62 +90,51 @@
       </ControlTemplate></Setter.Value></Setter>
     </Style>
   </Window.Resources>
-  <Grid x:Name="Root" Background="#0C0D15">
+  <Grid x:Name="Root">
+    <Grid.Background>
+      <RadialGradientBrush Center=".5,.34" GradientOrigin=".5,.34" RadiusX=".68" RadiusY=".65">
+        <GradientStop Color="#191B3A" Offset="0"/><GradientStop Color="#101324" Offset=".52"/><GradientStop Color="#090B14" Offset="1"/>
+      </RadialGradientBrush>
+    </Grid.Background>
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-    <Border x:Name="Bar" Background="#11111C" BorderBrush="#232331" BorderThickness="0,0,0,1" Height="62">
-      <Grid Margin="20,0,8,0">
-        <StackPanel x:Name="Logo" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Background="{StaticResource Accent}" Width="32" Height="32" CornerRadius="10"><Viewbox Width="23" Height="23"><Canvas Width="24" Height="24"><Path Data="M3 11 V14 M7.5 6 V18 M12 2 V22 M16.5 8 V16 M21 5 V18" Stroke="White" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Border>
+    <Grid x:Name="Bar" Height="66" Margin="18,0,8,0">
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Left">
+        <Button x:Name="Menu" AutomationProperties.Name="Menu" Style="{StaticResource Bare}" ToolTip="Menu" WindowChrome.IsHitTestVisibleInChrome="True">
+          <Path Stroke="#C8CFE6" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M1 3 H18 M1 9 H13 M1 15 H18"/>
+        </Button>
+        <StackPanel x:Name="Logo" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+          <Path StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M2 9 V13 M7 5 V17 M12 2 V20 M17 6 V16 M22 9 V13">
+            <Path.Stroke><LinearGradientBrush StartPoint="0,0" EndPoint="1,0"><GradientStop Color="#6FF6E8" Offset="0"/><GradientStop Color="#AE94FF" Offset="1"/></LinearGradientBrush></Path.Stroke>
+          </Path>
           <TextBlock Text="VoiceDesk" FontSize="19" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,0,0"/>
         </StackPanel>
-        <StackPanel x:Name="Tabs" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
-          <Button x:Name="TabAssistant" AutomationProperties.Name="Assistant" Style="{StaticResource Bare}" Margin="2,0"><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M3 11 V14 M7.5 6 V18 M12 2 V22 M16.5 8 V16 M21 5 V18" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Assistant"/></StackPanel></Button>
-          <Button x:Name="TabRoutines" AutomationProperties.Name="Routines" Style="{StaticResource Bare}" Margin="2,0"><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M5 3 H18 Q21 3 21 6 V17 Q21 20 18 20 H5 Q2 20 2 17 V6 Q2 3 5 3Z M10 8 L16 11.5 L10 15 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Routines"/></StackPanel></Button>
-          <Button x:Name="TabActivity" AutomationProperties.Name="Activity" Style="{StaticResource Bare}" Margin="2,0"><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M3 10 A9 9 0 1 1 5 18 M3 4 V10 H9 M12 7 V12 L16 14" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Activity"/></StackPanel></Button>
-          <Button x:Name="TabSettings" AutomationProperties.Name="Settings" Style="{StaticResource Bare}" Margin="2,0"><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M3 7 H8 M12 7 H21 M3 17 H14 M18 17 H21 M12 7 A2.5 2.5 0 1 1 7 7 A2.5 2.5 0 1 1 12 7 M18 17 A2.5 2.5 0 1 1 13 17 A2.5 2.5 0 1 1 18 17" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Settings"/></StackPanel></Button>
-        </StackPanel>
+      </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" WindowChrome.IsHitTestVisibleInChrome="True">
+                <Button x:Name="Live" AutomationProperties.Name="Live mode" ToolTip="Live mode (Ctrl + L)" Style="{StaticResource Soft}" Padding="13,8" Margin="0,0,14,0" Background="#181B30" Foreground="#D7CCFF" BorderBrush="#363B59">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Data="M1 6 V2 H5 M11 2 H15 V6 M15 10 V14 H11 M5 14 H1 V10 M5 6 L11 8 L8 9 L7 12 Z" Stroke="#9DEBD9" StrokeThickness="1.5" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                    <TextBlock Text="Live mode" FontWeight="SemiBold" Margin="8,0,0,0"/>
+                  </StackPanel>
+                </Button>
           <Button x:Name="Winmin" AutomationProperties.Name="Minimize" Style="{StaticResource Bare}" Padding="11,10"><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="M4 12 H20" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Button>
           <Button x:Name="Winexpand" AutomationProperties.Name="Maximize or restore" Style="{StaticResource Bare}" Padding="11,10"><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="M4 4 H20 V20 H4 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Button>
           <Button x:Name="Winclose" AutomationProperties.Name="Close" Style="{StaticResource Bare}" Padding="11,10"><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="M5 5 L19 19 M5 19 L19 5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Button>
         </StackPanel>
-      </Grid>
-    </Border>
+    </Grid>
     <Grid Grid.Row="1" x:Name="Full">
       <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
       <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <Grid x:Name="Pages">
           <Grid x:Name="Assistant">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-            <DockPanel x:Name="Strip" Margin="30,18,30,0" VerticalAlignment="Center">
-              <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                <CheckBox x:Name="Speak" Content="Voice replies" VerticalAlignment="Center" Margin="0,0,6,0"/>
-                <Button x:Name="Mini" AutomationProperties.Name="Mini mode" Style="{StaticResource Bare}" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M5 3 H19 Q22 3 22 6 V18 Q22 21 19 21 H5 Q2 21 2 18 V6 Q2 3 5 3 Z M11 11 H19 V18 H11 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="7,0,0,0" Text="Mini"/></StackPanel></Button>
-                <Button x:Name="Live" AutomationProperties.Name="Live mode" ToolTip="Live mode (Ctrl + L)" Style="{StaticResource Soft}" Padding="12,8" Background="#292541" Foreground="#D7CCFF" BorderBrush="#504771">
-                  <StackPanel Orientation="Horizontal">
-                    <Path Data="M1 6 V2 H5 M11 2 H15 V6 M15 10 V14 H11 M5 14 H1 V10 M5 6 L11 8 L8 9 L7 12 Z" Stroke="#9DEBD9" StrokeThickness="1.5" StrokeLineJoin="Round" VerticalAlignment="Center"/>
-                    <TextBlock Text="Live mode" FontWeight="SemiBold" Margin="8,0,0,0"/>
-                  </StackPanel>
-                </Button>
-              </StackPanel>
-              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Ellipse x:Name="Dot" Width="8" Height="8" Fill="#69E4BB" Margin="0,0,9,0"/>
-                <TextBlock x:Name="State" Foreground="#CACBDB" Text="On device" VerticalAlignment="Center"/>
-                <TextBlock x:Name="Mic" Text="  ·  Mic off" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
-              </StackPanel>
-            </DockPanel>
-            <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,0,0,30" x:Name="Stage">
+            <StackPanel Grid.Row="1" VerticalAlignment="Center" Margin="0,0,0,46" x:Name="Stage">
               <Grid Height="248" x:Name="Artwork" ClipToBounds="True">
                 <Grid x:Name="Waves" IsHitTestVisible="False"/>
                 <Button x:Name="Listen" Width="116" Height="116" HorizontalAlignment="Center" VerticalAlignment="Center" Cursor="Hand" ToolTip="Listen or stop (Ctrl + Space)" AutomationProperties.Name="Listen or stop">
                   <Button.Template>
                     <ControlTemplate TargetType="Button">
                       <Grid>
-                        <Ellipse x:Name="Light" Stroke="#68FFFFFF" StrokeThickness="1.3">
-                          <Ellipse.Fill><LinearGradientBrush StartPoint="0.1,0" EndPoint="0.9,1">
-                            <GradientStop Color="#876AFF" Offset="0"/><GradientStop Color="#3F239F" Offset=".52"/><GradientStop Color="#212B95" Offset="1"/>
-                          </LinearGradientBrush></Ellipse.Fill>
-                        </Ellipse>
+                      <Ellipse x:Name="Light" Stroke="#66D4ECFF" StrokeThickness="1.1" Fill="#1E22307A"/>
                         <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
                       </Grid>
                       <ControlTemplate.Triggers>
@@ -157,28 +146,44 @@
                   <Grid><Grid x:Name="MicSymbol"><Viewbox Width="48" Height="48"><Canvas Width="24" Height="24"><Path Data="M9 5 A3 3 0 1 1 15 5 L15 12 A3 3 0 1 1 9 12Z M5 10 V12 A7 7 0 0 0 19 12 V10 M12 19 V22 M9 22 H15" Stroke="White" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid><Rectangle x:Name="StopSymbol" Width="30" Height="30" RadiusX="6" RadiusY="6" Fill="White" Visibility="Collapsed"/></Grid>
                 </Button>
               </Grid>
-              <TextBlock x:Name="Headline" Text="How can I help?" FontSize="38" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="26,0"/>
-              <TextBlock x:Name="Hint" Text="Click the mic or press Ctrl + Space to speak" Foreground="{StaticResource Muted}" FontSize="16" TextWrapping="Wrap" TextAlignment="Center" Margin="24,7,24,0"/>
-              <Grid Margin="30,0" MaxWidth="820">
+              <TextBlock x:Name="Headline" Text="How can I help?" FontSize="40" FontWeight="SemiBold" TextAlignment="Center" TextTrimming="CharacterEllipsis" Margin="26,0"/>
+              <TextBlock x:Name="Hint" Text="Click the orb or press Ctrl + Space to speak" Foreground="{StaticResource Muted}" FontSize="16" TextWrapping="Wrap" TextAlignment="Center" Margin="24,7,24,0"/>
+              <Grid Margin="28,0" MaxWidth="710">
                 <StackPanel>
-                  <Border x:Name="Composer" Style="{StaticResource Card}" Margin="0,28,0,0" Padding="19,10,10,10" Background="#1A1A29" BorderBrush="#49455F" CornerRadius="18">
+                  <Border x:Name="Composer" CornerRadius="21" Padding="19,10,10,10" BorderThickness="1.4" Background="#1A1E33">
+                    <Border.BorderBrush>
+                      <LinearGradientBrush StartPoint="0,0" EndPoint="1,.35"><GradientStop Color="#488299" Offset="0"/><GradientStop Color="#3D4561" Offset=".48"/><GradientStop Color="#7768AE" Offset="1"/></LinearGradientBrush>
+                    </Border.BorderBrush>
                     <DockPanel>
                       <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-                        <Button x:Name="AI" AutomationProperties.Name="Ask AI" Style="{StaticResource Bare}" Foreground="#C7B7FF" Margin="6,0,10,0"><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M10 3 Q11 12 19 13 Q11 14 10 22 Q9 14 1 13 Q9 12 10 3 Z M19 1 V8 M15.5 4.5 H22.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Ask AI"/></StackPanel></Button>
+                        <Button x:Name="LocalAsk" Style="{StaticResource Bare}" Foreground="#C3B6FF" Padding="10,8" Margin="2,0,8,0" ToolTip="Plan with the local model" AutomationProperties.Name="Local AI">
+                          <StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M10 3 Q11 12 19 13 Q11 14 10 22 Q9 14 1 13 Q9 12 10 3 Z M19 1 V8 M15.5 4.5 H22.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="8,0,0,0" x:Name="LocalLabel" Text="Local AI"/></StackPanel>
+                        </Button>
                         <Button x:Name="Review" Style="{StaticResource Primary}" ToolTip="Review command (Enter)" AutomationProperties.Name="Review command" Width="44" Height="44" Padding="0"><Viewbox Width="23" Height="23"><Canvas Width="24" Height="24"><Path Data="M12 20 V4 M5 11 L12 4 L19 11" Stroke="White" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Button>
                       </StackPanel>
                       <Viewbox Width="22" Height="22"><Canvas Width="24" Height="24"><Path Data="M4 5 H20 Q22 5 22 7 V17 Q22 19 20 19 H4 Q2 19 2 17 V7 Q2 5 4 5 Z M6 9 H6.5 M10 9 H10.5 M14 9 H14.5 M18 9 H18.5 M6 12 H6.5 M10 12 H10.5 M14 12 H14.5 M18 12 H18.5 M9 15 H15" Stroke="#A29FB9" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox>
                       <Grid Margin="13,0,0,0">
-                        <TextBlock x:Name="Placeholder" IsHitTestVisible="False" Foreground="#A8A6BB" Text="Type a command or request..." FontSize="16" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="Placeholder" IsHitTestVisible="False" Foreground="#A8A6BB" Text="Ask VoiceDesk to do something…" FontSize="16" VerticalAlignment="Center"/>
                         <TextBox x:Name="Input" MaxLength="400" AutomationProperties.Name="Command" Padding="0" VerticalAlignment="Center"/>
                       </Grid>
                     </DockPanel>
                   </Border>
-                  <WrapPanel HorizontalAlignment="Center" Margin="0,10,0,0">
-                    <Button x:Name="Dictate" AutomationProperties.Name="Dictate" Style="{StaticResource Bare}" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M9 5 A3 3 0 1 1 15 5 L15 12 A3 3 0 1 1 9 12Z M5 10 V12 A7 7 0 0 0 19 12 V10 M12 19 V22 M9 22 H15" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Dictate"/></StackPanel></Button>
-                    <Button x:Name="Wake" AutomationProperties.Name="Hey VoiceDesk" Style="{StaticResource Bare}" Margin="8,0"><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M4 12 A8 8 0 1 1 18 17 Q15 19 14 21 Q11 24 8 20 M8 12 A4 4 0 1 1 15 15 M8 12 Q13 12 11 16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Hey VoiceDesk"/></StackPanel></Button>
-                    <Button x:Name="Stop" AutomationProperties.Name="Stop   Esc" Style="{StaticResource Bare}" Visibility="Collapsed" Foreground="#FFACB9"><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M5 5 L19 19 M5 19 L19 5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Stop   Esc"/></StackPanel></Button>
-                  </WrapPanel>
+                  <StackPanel x:Name="QuickPanel">
+                    <WrapPanel HorizontalAlignment="Center" x:Name="Cards">
+                    <Button x:Name="CardFocus" Style="{StaticResource Soft}" Background="#121625" BorderBrush="#262D43" Margin="4" Padding="13,10" ToolTip="25-minute timer">
+                      <StackPanel Orientation="Horizontal"><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M20 14 A8 8 0 1 1 4 14 A8 8 0 1 1 20 14 M12 6 V2 M9 2 H15 M18 8 L20 6 M12 14 L15 10" Stroke="#AF94FF" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock Text="Focus timer" Margin="9,0,0,0" FontSize="13" Foreground="#CDD4E8"/></StackPanel>
+                    </Button>
+                    <Button x:Name="CardAlarm" Style="{StaticResource Soft}" Background="#121625" BorderBrush="#262D43" Margin="4" Padding="13,10" ToolTip="Alarm for 7 AM">
+                      <StackPanel Orientation="Horizontal"><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M20 13 A8 8 0 1 1 4 13 A8 8 0 1 1 20 13 M6 2 L2 6 M18 2 L22 6 M12 9 V13 L15 15 M7 20 L5 22 M17 20 L19 22" Stroke="#F2AB7D" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock Text="Set alarm" Margin="9,0,0,0" FontSize="13" Foreground="#CDD4E8"/></StackPanel>
+                    </Button>
+                    <Button x:Name="CardNotes" Style="{StaticResource Soft}" Background="#121625" BorderBrush="#262D43" Margin="4" Padding="13,10" ToolTip="Open Notepad">
+                      <StackPanel Orientation="Horizontal"><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M5 3 H19 Q21 3 21 5 V14 L14 21 H5 Q3 21 3 19 V5 Q3 3 5 3Z M14 21 V14 H21 M7 8 H16 M7 12 H10" Stroke="#78D4FF" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock Text="Notepad" Margin="9,0,0,0" FontSize="13" Foreground="#CDD4E8"/></StackPanel>
+                    </Button>
+                    <Button x:Name="CardPower" Style="{StaticResource Soft}" Background="#121625" BorderBrush="#262D43" Margin="4" Padding="13,10" ToolTip="Check battery level">
+                      <StackPanel Orientation="Horizontal"><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M4 6 H17 Q19 6 19 8 V16 Q19 18 17 18 H4 Q2 18 2 16 V8 Q2 6 4 6Z M22 10 V14 M6 10 V14 M10 10 V14" Stroke="#6ADDB9" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock Text="Battery" Margin="9,0,0,0" FontSize="13" Foreground="#CDD4E8"/></StackPanel>
+                    </Button>
+                    </WrapPanel>
+                  </StackPanel>
                   <Border x:Name="ResultPanel" Style="{StaticResource Card}" Visibility="Collapsed" Margin="0,12,0,0" Padding="16,12">
                     <DockPanel>
                       <Button x:Name="Dismiss" AutomationProperties.Name="Dismiss" Style="{StaticResource Bare}" DockPanel.Dock="Right" VerticalAlignment="Top" Padding="6"><Viewbox Width="16" Height="16"><Canvas Width="24" Height="24"><Path Data="M5 5 L19 19 M5 19 L19 5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Button>
@@ -192,50 +197,11 @@
                       </StackPanel>
                     </DockPanel>
                   </Border>
-                  <StackPanel x:Name="QuickPanel" Margin="0,28,0,0">
-                    <TextBlock Text="Quick actions" FontWeight="SemiBold" FontSize="16" Margin="1,0,0,13"/>
-                    <UniformGrid Columns="4" x:Name="Cards" Margin="-6,0">
-                      <Button Style="{StaticResource Soft}" x:Name="CardFocus" AutomationProperties.Name="Focus timer" HorizontalContentAlignment="Stretch" Background="#161721" BorderBrush="#2A2B39" Margin="6,4" Padding="15,14">
-                        <StackPanel>
-                          <Grid Margin="0,0,0,10">
-                            <Border HorizontalAlignment="Left" Width="34" Height="34" CornerRadius="10" Background="#302748"><Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Data="M20 14 A8 8 0 1 1 4 14 A8 8 0 1 1 20 14 M12 6 V2 M9 2 H15 M18 8 L20 6 M12 14 L15 10" Stroke="#AF94FF" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Border>
-                            <Grid HorizontalAlignment="Right"><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M6 18 L18 6 M7 6 H18 V17" Stroke="#84859D" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
-                          </Grid>
-                          <TextBlock Text="Focus timer" FontWeight="SemiBold" FontSize="15"/>
-                          <TextBlock Text="25 minutes" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,3,0,0"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Style="{StaticResource Soft}" x:Name="CardAlarm" AutomationProperties.Name="Set alarm" HorizontalContentAlignment="Stretch" Background="#161721" BorderBrush="#2A2B39" Margin="6,4" Padding="15,14">
-                        <StackPanel>
-                          <Grid Margin="0,0,0,10">
-                            <Border HorizontalAlignment="Left" Width="34" Height="34" CornerRadius="10" Background="#392A2B"><Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Data="M20 13 A8 8 0 1 1 4 13 A8 8 0 1 1 20 13 M6 2 L2 6 M18 2 L22 6 M12 9 V13 L15 15 M7 20 L5 22 M17 20 L19 22" Stroke="#F2AB7D" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Border>
-                            <Grid HorizontalAlignment="Right"><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M6 18 L18 6 M7 6 H18 V17" Stroke="#84859D" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
-                          </Grid>
-                          <TextBlock Text="Set alarm" FontWeight="SemiBold" FontSize="15"/>
-                          <TextBlock Text="7:00 AM" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,3,0,0"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Style="{StaticResource Soft}" x:Name="CardNotes" AutomationProperties.Name="Open Notepad" HorizontalContentAlignment="Stretch" Background="#161721" BorderBrush="#2A2B39" Margin="6,4" Padding="15,14">
-                        <StackPanel>
-                          <Grid Margin="0,0,0,10">
-                            <Border HorizontalAlignment="Left" Width="34" Height="34" CornerRadius="10" Background="#1B3244"><Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Data="M5 3 H19 Q21 3 21 5 V14 L14 21 H5 Q3 21 3 19 V5 Q3 3 5 3Z M14 21 V14 H21 M7 8 H16 M7 12 H10" Stroke="#78D4FF" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Border>
-                            <Grid HorizontalAlignment="Right"><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M6 18 L18 6 M7 6 H18 V17" Stroke="#84859D" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
-                          </Grid>
-                          <TextBlock Text="Open Notepad" FontWeight="SemiBold" FontSize="15"/>
-                          <TextBlock Text="Windows app" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,3,0,0"/>
-                        </StackPanel>
-                      </Button>
-                      <Button Style="{StaticResource Soft}" x:Name="CardPower" AutomationProperties.Name="Battery" HorizontalContentAlignment="Stretch" Background="#161721" BorderBrush="#2A2B39" Margin="6,4" Padding="15,14">
-                        <StackPanel>
-                          <Grid Margin="0,0,0,10">
-                            <Border HorizontalAlignment="Left" Width="34" Height="34" CornerRadius="10" Background="#193834"><Viewbox Width="20" Height="20"><Canvas Width="24" Height="24"><Path Data="M4 6 H17 Q19 6 19 8 V16 Q19 18 17 18 H4 Q2 18 2 16 V8 Q2 6 4 6Z M22 10 V14 M6 10 V14 M10 10 V14" Stroke="#6ADDB9" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Border>
-                            <Grid HorizontalAlignment="Right"><Viewbox Width="17" Height="17"><Canvas Width="24" Height="24"><Path Data="M6 18 L18 6 M7 6 H18 V17" Stroke="#84859D" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox></Grid>
-                          </Grid>
-                          <TextBlock Text="Battery" FontWeight="SemiBold" FontSize="15"/>
-                          <TextBlock Text="Check status" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,3,0,0"/>
-                        </StackPanel>
-                      </Button>
-                    </UniformGrid>
+                  <StackPanel x:Name="Strip" HorizontalAlignment="Center" Orientation="Horizontal" Margin="0,24,0,0">
+                <Ellipse x:Name="Dot" Width="8" Height="8" Fill="#68DACE" Margin="0,0,9,0"/>
+                <TextBlock x:Name="State" Foreground="#A2ACC3" Text="On device" VerticalAlignment="Center"/>
+                <TextBlock x:Name="Mic" Text="  ·  Mic off" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                    <Button x:Name="Stop" AutomationProperties.Name="Stop   Esc" Style="{StaticResource Bare}" Visibility="Collapsed" Foreground="#FFACB9"><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M5 5 L19 19 M5 19 L19 5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Stop   Esc"/></StackPanel></Button>
                   </StackPanel>
                 </StackPanel>
               </Grid>
@@ -271,6 +237,12 @@
           </StackPanel>
           <StackPanel x:Name="Settings" Visibility="Collapsed" MaxWidth="760" Margin="32,36">
             <TextBlock Text="Settings" FontSize="30" FontWeight="SemiBold" Margin="0,0,0,10"/><TextBlock Text="These choices apply until you close VoiceDesk." Foreground="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="22" Margin="0,0,0,18"/>
+          <Border Style="{StaticResource Card}" Margin="0,0,0,14"><StackPanel>
+            <TextBlock Text="Local AI" FontWeight="SemiBold" FontSize="18"/>
+            <TextBlock x:Name="ModelNote" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,9,0,14"/>
+            <Button x:Name="InstallModel" Style="{StaticResource Soft}" HorizontalAlignment="Left" Content="Download Qwen3 4B"/>
+            <CheckBox x:Name="AutoLocal" Content="Use local AI for unmatched voice requests" Margin="0,10,0,0" IsChecked="True"/>
+          </StackPanel></Border>
             <Border Style="{StaticResource Card}"><StackPanel>
               <TextBlock Text="Speech recognition" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,9"/>
               <TextBlock x:Name="EngineNote" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,14"/>
@@ -285,8 +257,8 @@
             </StackPanel></Border>
             <Border Style="{StaticResource Card}"><StackPanel>
               <TextBlock Text="Privacy and permissions" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,10"/>
-              <TextBlock Text="The microphone starts only when requested. Every app action requires your approval. Only Ask AI sends your request to a provider, after a separate review." Foreground="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="22" Margin="0,0,0,18"/>
-              <TextBlock Text="VoiceDesk  0.4   /   Windows preview" Foreground="{StaticResource Muted}"/>
+              <TextBlock Text="Microphone access starts on request. Local AI works offline after download. Ask cloud AI sends a prompt only after you approve the provider and enter a key." Foreground="{StaticResource Muted}" TextWrapping="Wrap" LineHeight="22" Margin="0,0,0,18"/>
+              <TextBlock Text="VoiceDesk  0.5   /   Windows preview" Foreground="{StaticResource Muted}"/>
             </StackPanel></Border>
           </StackPanel>
         </Grid>
@@ -294,6 +266,35 @@
       <Border x:Name="TimerPanel" Grid.Row="1" Visibility="Collapsed" Background="#211D35" Padding="18,10">
         <DockPanel><Button x:Name="EndTimer" AutomationProperties.Name="Dismiss" Style="{StaticResource Bare}" DockPanel.Dock="Right">Dismiss</Button><Button x:Name="Pause" AutomationProperties.Name="Pause" Style="{StaticResource Soft}" DockPanel.Dock="Right">Pause</Button>
           <TextBlock x:Name="TimerText" FontSize="16" VerticalAlignment="Center"/>
+        </DockPanel>
+      </Border>
+    </Grid>
+    <Grid x:Name="Drawer" Grid.RowSpan="2" Visibility="Collapsed" WindowChrome.IsHitTestVisibleInChrome="True" KeyboardNavigation.TabNavigation="Cycle">
+      <Border x:Name="Scrim" Background="#A2070915"/>
+      <Border Background="#141727" Width="276" HorizontalAlignment="Left" BorderBrush="#30354C" BorderThickness="0,0,1,0">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="23,16,12,12">
+            <Button x:Name="CloseMenu" Style="{StaticResource Bare}" DockPanel.Dock="Right" AutomationProperties.Name="Close menu" ToolTip="Close (Esc)">
+              <Path Stroke="#CAD0E0" StrokeThickness="1.7" Data="M1 1 L14 14 M1 14 L14 1"/>
+            </Button>
+            <TextBlock Text="VoiceDesk" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          </DockPanel>
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="Tabs" Margin="12,0,12,18">
+              <Button HorizontalContentAlignment="Left" Padding="15,12" x:Name="TabAssistant" AutomationProperties.Name="Assistant" Style="{StaticResource Bare}" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M3 11 V14 M7.5 6 V18 M12 2 V22 M16.5 8 V16 M21 5 V18" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="14,0,0,0" Text="Assistant"/></StackPanel></Button>
+              <Button HorizontalContentAlignment="Left" Padding="15,12" x:Name="TabRoutines" AutomationProperties.Name="Routines" Style="{StaticResource Bare}" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M5 3 H18 Q21 3 21 6 V17 Q21 20 18 20 H5 Q2 20 2 17 V6 Q2 3 5 3Z M10 8 L16 11.5 L10 15 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="14,0,0,0" Text="Routines"/></StackPanel></Button>
+              <Button HorizontalContentAlignment="Left" Padding="15,12" x:Name="TabActivity" AutomationProperties.Name="Activity" Style="{StaticResource Bare}" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M3 10 A9 9 0 1 1 5 18 M3 4 V10 H9 M12 7 V12 L16 14" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="14,0,0,0" Text="Activity"/></StackPanel></Button>
+              <Button HorizontalContentAlignment="Left" Padding="15,12" x:Name="TabSettings" AutomationProperties.Name="Settings" Style="{StaticResource Bare}" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M3 7 H8 M12 7 H21 M3 17 H14 M18 17 H21 M12 7 A2.5 2.5 0 1 1 7 7 A2.5 2.5 0 1 1 12 7 M18 17 A2.5 2.5 0 1 1 13 17 A2.5 2.5 0 1 1 18 17" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="14,0,0,0" Text="Settings"/></StackPanel></Button>
+              <Separator Background="#323749" Margin="12,12"/>
+              <TextBlock Text="Tools" FontWeight="SemiBold" Foreground="#999FBC" Margin="14,5,0,7"/>
+              <Button HorizontalContentAlignment="Left" Padding="15,12" x:Name="Mini" AutomationProperties.Name="Mini mode" Style="{StaticResource Bare}" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M5 3 H19 Q22 3 22 6 V18 Q22 21 19 21 H5 Q2 21 2 18 V6 Q2 3 5 3 Z M11 11 H19 V18 H11 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="7,0,0,0" Text="Mini mode"/></StackPanel></Button>
+              <Button HorizontalContentAlignment="Left" Padding="15,12" x:Name="Dictate" AutomationProperties.Name="Dictate" Style="{StaticResource Bare}" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M9 5 A3 3 0 1 1 15 5 L15 12 A3 3 0 1 1 9 12Z M5 10 V12 A7 7 0 0 0 19 12 V10 M12 19 V22 M9 22 H15" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="14,0,0,0" Text="Dictate"/></StackPanel></Button>
+              <Button HorizontalContentAlignment="Left" Padding="15,12" x:Name="Wake" AutomationProperties.Name="Hey VoiceDesk" Style="{StaticResource Bare}" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M4 12 A8 8 0 1 1 18 17 Q15 19 14 21 Q11 24 8 20 M8 12 A4 4 0 1 1 15 15 M8 12 Q13 12 11 16" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="14,0,0,0" Text="Hey VoiceDesk"/></StackPanel></Button>
+              <Button HorizontalContentAlignment="Left" Padding="15,12" x:Name="AI" AutomationProperties.Name="Ask cloud AI" Style="{StaticResource Bare}" Foreground="#C7B7FF" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M10 3 Q11 12 19 13 Q11 14 10 22 Q9 14 1 13 Q9 12 10 3 Z M19 1 V8 M15.5 4.5 H22.5" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="14,0,0,0" Text="Ask cloud AI"/></StackPanel></Button>
+              <Separator Background="#323749" Margin="12,12"/>
+                <CheckBox x:Name="Speak" Content="Voice replies" VerticalAlignment="Center" Margin="14,6,0,0"/>
+            </StackPanel>
+          </ScrollViewer>
         </DockPanel>
       </Border>
     </Grid>
