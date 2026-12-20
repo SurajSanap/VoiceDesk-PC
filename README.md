@@ -8,6 +8,12 @@ Control Windows apps with speech or text. See what will happen, correct the plan
 
 ![VoiceDesk assistant with a microphone, command field and quick actions](docs/voicedesk.png)
 
+## Live mode · development source
+
+Press **Ctrl + L** to open a floating panel. Connect one window, ask “Where is History?” and follow up with “Next” or “Show it again”. In Microsoft Calculator, try “calculate 12 times 8” and check the exact key sequence before approving it. Other apps are guide-only. The panel uses local Windows accessibility information and never streams the desktop. See the [Live mode guide and limits](docs/live-mode.md).
+
+![VoiceDesk Live showing an example calculation and approval prompt](docs/live-mode.png)
+
 ## Development setup
 
 Use 64-bit Windows 11, .NET Framework 4.8 or later and **Windows PowerShell 5.1**. Install Windows Clock and Calculator for those commands. The optional voice path requires the en-US desktop speech recognizer and a default microphone. Check Windows Settings → Privacy & security → Microphone for desktop access. If a policy blocks scripts or access, respect it and ask your administrator.

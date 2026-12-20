@@ -122,6 +122,7 @@ public sealed partial class App
     void Adapt(double w, double h)
     {
         Show("Logo",w>=890);
+        Show("State",w>=650);
         var tabsPanel = Get<StackPanel>("Tabs");
         tabsPanel.HorizontalAlignment = w>=890 ? HorizontalAlignment.Center : HorizontalAlignment.Left;
         foreach (var t in tabs)
@@ -164,7 +165,12 @@ public sealed partial class App
             e.Handled = true;
         }
         if (modal) return;
-        if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.Control)
+        if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            if (!e.IsRepeat) ShowLive();
+        }
+        else if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.Control)
         {
             e.Handled = true;
             if (!e.IsRepeat) StartShortcut();
@@ -262,7 +268,7 @@ public sealed partial class App
     CancellationToken Begin(string text)
     {
         active = new CancellationTokenSource();
-        foreach (var name in new[] { "Tabs","Composer","QuickPanel","Dictate","Wake","Mini","Speak","Dismiss" })
+        foreach (var name in new[] { "Tabs","Composer","QuickPanel","Dictate","Wake","Mini","Live","Speak","Dismiss" })
             Node(name).IsEnabled = false;
         Show("Stop",true);
         Show("MicSymbol",false);
@@ -277,7 +283,7 @@ public sealed partial class App
         active.Dispose();
         active = null;
         if (closed) return;
-        foreach (var name in new[] { "Tabs","Composer","QuickPanel","Dictate","Wake","Mini","Speak","Dismiss" })
+        foreach (var name in new[] { "Tabs","Composer","QuickPanel","Dictate","Wake","Mini","Live","Speak","Dismiss" })
             Node(name).IsEnabled = true;
         Show("Stop",false);
         Show("MicSymbol",true);
