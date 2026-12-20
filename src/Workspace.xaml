@@ -119,8 +119,14 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
             <DockPanel x:Name="Strip" Margin="30,18,30,0" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
-                <CheckBox x:Name="Speak" Content="Voice replies" VerticalAlignment="Center" Margin="0,0,18,0"/>
-                <Button x:Name="Mini" AutomationProperties.Name="Mini mode" Style="{StaticResource Bare}" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M5 3 H19 Q22 3 22 6 V18 Q22 21 19 21 H5 Q2 21 2 18 V6 Q2 3 5 3 Z M11 11 H19 V18 H11 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="8,0,0,0" Text="Mini mode"/></StackPanel></Button>
+                <CheckBox x:Name="Speak" Content="Voice replies" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                <Button x:Name="Mini" AutomationProperties.Name="Mini mode" Style="{StaticResource Bare}" ><StackPanel Orientation="Horizontal"><Viewbox Width="18" Height="18"><Canvas Width="24" Height="24"><Path Data="M5 3 H19 Q22 3 22 6 V18 Q22 21 19 21 H5 Q2 21 2 18 V6 Q2 3 5 3 Z M11 11 H19 V18 H11 Z" Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" StrokeThickness="1.75" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"/></Canvas></Viewbox><TextBlock VerticalAlignment="Center" Margin="7,0,0,0" Text="Mini"/></StackPanel></Button>
+                <Button x:Name="Live" AutomationProperties.Name="Live mode" ToolTip="Live mode (Ctrl + L)" Style="{StaticResource Soft}" Padding="12,8" Background="#292541" Foreground="#D7CCFF" BorderBrush="#504771">
+                  <StackPanel Orientation="Horizontal">
+                    <Path Data="M1 6 V2 H5 M11 2 H15 V6 M15 10 V14 H11 M5 14 H1 V10 M5 6 L11 8 L8 9 L7 12 Z" Stroke="#9DEBD9" StrokeThickness="1.5" StrokeLineJoin="Round" VerticalAlignment="Center"/>
+                    <TextBlock Text="Live mode" FontWeight="SemiBold" Margin="8,0,0,0"/>
+                  </StackPanel>
+                </Button>
               </StackPanel>
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <Ellipse x:Name="Dot" Width="8" Height="8" Fill="#69E4BB" Margin="0,0,9,0"/>

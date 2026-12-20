@@ -21,28 +21,29 @@ public sealed partial class App
     {
         bool installed = Whisper.Available;
         Label("EngineNote").Text = installed ?
-            "Choose an offline recognizer. Whisper understands more languages and takes longer. Its transcripts always wait for review." :
+            "Whisper " + Whisper.ModelName + " runs offline. English is selected for short commands. Choose Auto for mixed languages or a language hint for dictation. Wait for Listening before speaking." :
             "Windows Speech uses the en-US desktop speech pack. For multilingual dictation, install the optional Whisper pack described in docs/whisper.md and restart.";
         var list = Get<WrapPanel>("EngineList");
         string[] codes = installed ? new[] { "", "auto", "en", "hi", "mr", "ta", "te", "bn", "gu", "ur", "es", "fr", "de", "it", "ja", "zh", "ko", "pt" } : new[] { "" };
         string[] names = { "Windows Speech", "Whisper · Auto", "English", "Hindi", "Marathi", "Tamil", "Telugu", "Bengali", "Gujarati", "Urdu", "Spanish", "French", "German", "Italian", "Japanese", "Chinese", "Korean", "Portuguese" };
-        language = "";
+        language = installed ? "en" : "";
+        Label("State").Text = Device();
         for (int i=0;i<codes.Length;i++)
         {
             var choice = new Button { Content=names[i], Tag=codes[i], Style=(Style)window.FindResource("Soft"), Margin=new Thickness(0,0,6,6) };
             list.Children.Add(choice);
-            Choose(choice,i==0);
+            Choose(choice,codes[i]==language);
             choice.Click += delegate {
                 language=(string)choice.Tag;
                 foreach (Button b in list.Children) Choose(b,b==choice);
                 Label("State").Text = Device();
                 Label("EngineNote").Text = language=="" ? "Windows Speech · English command grammar. Use Dictate for free-form text." :
-                    "Whisper · " + choice.Content + ". Use the mic or Dictate. Commands support English and selected Hindi and Hinglish phrases. Wake phrase stays English.";
+                    "Whisper " + Whisper.ModelName + " · " + choice.Content + ". Use the mic or Dictate. Commands support English and selected Hindi and Hinglish phrases. Wake phrase stays English.";
             };
         }
     }
 
-    string Device() { return language=="" ? "On device" : "Whisper · " + language.ToUpperInvariant(); }
+    string Device() { return language=="" ? "Windows Speech" : "Whisper " + Whisper.ModelName + " · " + language.ToUpperInvariant(); }
 
     void WakeOptions()
     {
@@ -97,7 +98,7 @@ public sealed partial class App
     async Task Capture(bool wake, bool dictate, bool here=false)
     {
         if (active!=null || modal || closed) return;
-        var token = Begin("Preparing microphone...");
+        var token = Begin(language == "" ? "Preparing microphone..." : "Checking Whisper " + Whisper.ModelName + "...");
         capturing=true;
         background=wake;
         waiting=wake || here;

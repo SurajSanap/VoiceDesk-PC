@@ -14,6 +14,7 @@ public sealed partial class App
     bool registered, floating;
     IntPtr hwnd;
     Window mini;
+    LiveSession live;
     Button miniListen;
     TextBlock miniStatus;
     [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr window,int id,uint modifiers,uint key);
@@ -42,6 +43,7 @@ public sealed partial class App
             }
         };
         Click("Mini", ShowMini);
+        Click("Live", ShowLive);
         window.PreviewKeyDown += delegate(object sender,KeyEventArgs e) {
             if (e.Key==Key.System && e.SystemKey==Key.F4 && modal) { CloseDialog(); e.Handled=true; }
         };
@@ -57,9 +59,31 @@ public sealed partial class App
         return IntPtr.Zero;
     }
 
+    void ShowLive()
+    {
+        if (closed || active != null || modal || floating || live != null) return;
+        live = new LiveSession(language, value =>
+            Plan.Parse(Language.Normalize(value)) != null || value.TrimStart().StartsWith("run ",StringComparison.OrdinalIgnoreCase),
+            ReturnFromLive);
+        window.Hide();
+        live.Open();
+    }
+
+    void ReturnFromLive(string text)
+    {
+        live = null;
+        if (closed) return;
+        Restore();
+        if (text == null) return;
+        Navigate("Assistant");
+        Example(text);
+        Report("Check the request before review.", true);
+    }
+
     async void StartShortcut()
     {
         if (closed || modal) return;
+        if (live != null) { live.Shortcut(); return; }
         if (active != null) { Stop(); return; }
         Restore();
         Navigate("Assistant");
@@ -71,6 +95,7 @@ public sealed partial class App
     {
         if (registered) UnregisterHotKey(hwnd,ShortcutId);
         if (mini!=null) mini.Close();
+        if (live!=null) live.Close();
     }
 
     void Session(object sender,SessionSwitchEventArgs e) { Suspend(); }
@@ -80,6 +105,7 @@ public sealed partial class App
         if (!window.Dispatcher.HasShutdownStarted) window.Dispatcher.BeginInvoke((Action)delegate {
             if (closed) return;
             if (modal) CloseDialog();
+            if (live != null) live.Close();
             Stop();
         });
     }

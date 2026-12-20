@@ -6,9 +6,10 @@ using System.Threading;
 
 class WhisperTests
 {
+    static int failures;
     static void Assert(bool ok, string label)
     {
-        if (!ok) throw new Exception(label);
+        if (!ok) { Console.Error.WriteLine("Failed " + label); failures++; Environment.ExitCode = 1; return; }
         Console.WriteLine("Passed " + label);
     }
 
@@ -68,8 +69,83 @@ class WhisperTests
         }
     }
 
-    static void Main()
+    static byte[] Tone(int amplitude)
     {
+        byte[] block = new byte[3200];
+        for (int i = 0; i < block.Length; i += 2)
+        {
+            short sample = (short)(amplitude * Math.Sin(i * .04));
+            block[i] = (byte)sample;
+            block[i + 1] = (byte)(sample >> 8);
+        }
+        return block;
+    }
+
+    static void CheckGate()
+    {
+        var gate = new Whisper.SpeechGate();
+        for (int i=0; i<40; i++) gate.Add(Tone(600));
+        Assert(gate.Finish(new byte[40*3200]) == null, "steady background rejected");
+        gate = new Whisper.SpeechGate();
+        for (int i=0; i<30; i++) gate.Add(Tone(0));
+        Assert(gate.Finish(new byte[30*3200]) == null, "silence rejected before transcription");
+        gate = new Whisper.SpeechGate();
+        using (var audio = new MemoryStream())
+        {
+            Func<int,bool> push = amplitude => {
+                var block = Tone(amplitude);
+                audio.Write(block,0,block.Length);
+                return gate.Add(block);
+            };
+            for (int i=0; i<14; i++) push(6);
+            for (int i=0; i<5; i++) push(72);
+            bool stopped = false;
+            for (int i=0; i<14; i++) stopped |= push(6);
+            Assert(!stopped, "preserve pause inside phrase");
+            for (int i=0; i<5; i++) push(72);
+            for (int i=0; i<16; i++) stopped |= push(6);
+            Assert(stopped, "end after trailing pause");
+            var pcm = gate.Finish(audio.ToArray());
+            Assert(pcm != null && pcm.Length < audio.Length && Whisper.Level(pcm) > 5, "soft speech amplified and trimmed");
+        }
+    }
+
+    static void CheckCommand(string phrase, LiveIntent intent, string target, int divisor)
+    {
+        using (var synth = new SpeechSynthesizer())
+        using (var output = new MemoryStream())
+        {
+            synth.SetOutputToAudioStream(output,new SpeechAudioFormatInfo(16000,AudioBitsPerSample.Sixteen,AudioChannel.Mono));
+            synth.Speak(phrase);
+            synth.SetOutputToNull();
+            byte[] speech = output.ToArray();
+            var gate = new Whisper.SpeechGate();
+            byte[] pcm = new byte[3200 * (26 + speech.Length/3200)];
+            for (int i=0; i<speech.Length; i+=2)
+            {
+                int value = BitConverter.ToInt16(speech,i) / divisor;
+                pcm[16000+i] = (byte)value;
+                pcm[16001+i] = (byte)(value >> 8);
+            }
+            for (int offset=0; offset<pcm.Length; offset+=3200)
+            {
+                var block = new byte[3200];
+                Buffer.BlockCopy(pcm,offset,block,0,3200);
+                if (gate.Add(block)) break;
+            }
+            var cleaned = gate.Finish(pcm);
+            Assert(cleaned != null, "capture " + phrase);
+            var timer = System.Diagnostics.Stopwatch.StartNew();
+            var text = Whisper.FromSample(Whisper.Wave(cleaned),"en",CancellationToken.None);
+            var parsed = LiveRequest.Parse(text);
+            Console.WriteLine("{0} ms  {1} -> {2}",timer.ElapsedMilliseconds,phrase,text);
+            Assert(parsed.Intent == intent && parsed.Target == target, "command " + phrase);
+        }
+    }
+
+    static void Main(string[] args)
+    {
+        CheckGate();
         CheckPackLease();
         Assert(Whisper.Level(new byte[3200]) == 0, "silence");
         Assert(Whisper.Level(new byte[] { 0, 128, 255, 127 }) == 100, "clipped samples");
@@ -88,8 +164,18 @@ class WhisperTests
         catch (OperationCanceledException) { Assert(true, "cancellation before capture"); }
         if (!Whisper.Available)
         {
+            if (args.Length > 0 && args[0] == "True") throw new InvalidOperationException("Install the Whisper pack for command tests.");
             Console.WriteLine("Skipped engine tests. Install the optional pack alongside this test executable.");
             return;
+        }
+        Console.WriteLine("Testing Whisper " + Whisper.ModelName);
+        if (failures != 0) return;
+        if (args.Length > 0 && args[0] == "True")
+        {
+            CheckCommand("show me history", LiveIntent.Find, "history", 1);
+            CheckCommand("calculate twelve times eight", LiveIntent.Calculate, "C12*8=", 40);
+            CheckCommand("press it", LiveIntent.Press, "", 1);
+            CheckCommand("show me the plus button", LiveIntent.Find, "plus", 1);
         }
         using (var synth = new SpeechSynthesizer())
         using (var output = new MemoryStream())

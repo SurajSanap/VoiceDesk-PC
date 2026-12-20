@@ -8,6 +8,12 @@ Control Windows apps with speech or text. See what will happen, correct the plan
 
 ![VoiceDesk assistant with a microphone, command field and quick actions](docs/voicedesk.png)
 
+## Live mode · development source
+
+Press **Ctrl + L** to open a floating panel. Connect one window, ask “Where is History?” and follow up with “Next” or “Show it again”. In Microsoft Calculator, try “calculate 12 times 8” and check the exact key sequence before approving it. Other apps are guide-only. The panel uses local Windows accessibility information and never streams the desktop. See the [Live mode guide and limits](docs/live-mode.md).
+
+![VoiceDesk Live showing an example calculation and approval prompt](docs/live-mode.png)
+
 ## Development setup
 
 Use 64-bit Windows 11, .NET Framework 4.8 or later and **Windows PowerShell 5.1**. Install Windows Clock and Calculator for those commands. The optional voice path requires the en-US desktop speech recognizer and a default microphone. Check Windows Settings → Privacy & security → Microphone for desktop access. If a policy blocks scripts or access, respect it and ask your administrator.
@@ -36,7 +42,7 @@ Foreground Windows voice queries for time, date and battery run locally on recog
 
 ### Offline language support
 
-Choose **Settings → Speech recognition**. Windows Speech is the default. The [optional Whisper setup](docs/whisper.md) adds automatic language detection and 16 language hints on x64 Windows. Select Hindi for Hindi dictation or Whisper · Auto for mixed input. Audio capture is capped at 12 seconds. Transcription can take longer. Review the text and any suggested steps yourself. Dictation has broader language coverage than commands.
+Choose **Settings → Speech recognition**. Without a model pack, VoiceDesk uses Windows Speech. The [offline installer](docs/whisper.md) adds multilingual Whisper large-v3 Turbo on x64 Windows. With a pack installed, VoiceDesk starts in Whisper English for short commands. Check the engine name on the home screen and wait for **Listening** before speaking. Select Hindi for Hindi dictation or Whisper · Auto for mixed input. Audio capture is capped at 12 seconds. Transcription can take longer. Review the text and any suggested steps yourself. Dictation has broader language coverage than commands.
 
 Try these typed examples even without the model. Unrecognized phrases never run a partial plan.
 

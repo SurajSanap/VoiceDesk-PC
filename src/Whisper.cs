@@ -15,7 +15,11 @@ public static class Whisper
 {
     static readonly string Folder = Path.Combine(Path.GetDirectoryName(typeof(Whisper).Assembly.Location), "whisper");
     static readonly string[] Languages = "auto en hi mr es fr de it ja zh ko pt ta te bn gu ur".Split(' ');
-    const string Model = "ggml-base.bin";
+    const string BaseModel = "ggml-base.bin";
+    const string TurboModel = "ggml-large-v3-turbo-q5_0.bin";
+    const string TurboHash = "394221709CD5AD1F40C46E6031CA61BCE88931E6E088C188294C6D5A55FFA7E2";
+    static readonly string Model = Exists(TurboModel) ? TurboModel : BaseModel;
+    public static string ModelName { get { return Model == TurboModel ? "Turbo" : "Base"; } }
     const string ModelHash = "60ED5BC3DD14EEA856493D334349B405782DDCAF0028D4B5DF4088345FBA2EFE";
     const string BinaryHash = "619BFBED4EAC40A3EA14E45DE7BEC8A81C84E2ADD3D2CFE3F63CF562E711A740";
     static readonly string[] Binaries = {
@@ -99,7 +103,7 @@ public static class Whisper
         if (!Available) throw new InvalidOperationException("Install the optional Whisper pack first.");
         using (var pack = new PackLease(Folder, PackNames))
         {
-            if (pack.FileDigest(Model) != ModelHash)
+            if (pack.FileDigest(Model) != (Model == TurboModel ? TurboHash : ModelHash))
                 throw new InvalidDataException("Whisper model verification failed.");
             string manifest = String.Join("|", Binaries.Select(pack.FileDigest));
             using (var stream = new MemoryStream(Encoding.ASCII.GetBytes(manifest)))
@@ -128,10 +132,15 @@ public static class Whisper
     static string Run(byte[] wav, string language, CancellationToken token, PackLease pack)
     {
         token.ThrowIfCancellationRequested();
+        // One encoder context unit is 20 ms. Leave more than two seconds of
+        // padding and round up so the full utterance fits, even at the 12 s cap.
+        int context = Math.Max(768, ((wav.Length / 640 + 128 + 31) / 32) * 32);
         var info = new ProcessStartInfo {
             FileName = Path.Combine(Folder, "whisper-cli.exe"),
             WorkingDirectory = Folder,
-            Arguments = "-m " + Model + " -l " + language + " -ng -np -nt -sns -t 4 -otxt -of - -",
+            Arguments = "-m " + Model + " -l " + language + " -ng -np -nt -sns -t " +
+                Math.Max(1, Math.Min(8, Environment.ProcessorCount / 2)) +
+                (Model == TurboModel && language == "en" ? " -ac " + context : "") + " -otxt -of - -",
             UseShellExecute = false, CreateNoWindow = true,
             RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
             StandardOutputEncoding = Encoding.UTF8
@@ -213,6 +222,71 @@ public static class Whisper
         return Math.Min(100, (int)(Math.Sqrt(power / (samples.Length / 2)) / 32));
     }
 
+    // Use 20 ms RMS frames. Estimate the background from the quietest part of
+    // this utterance, so quiet microphones need not clear a fixed gain threshold.
+    internal sealed class SpeechGate
+    {
+        const int Frame = 640;
+        readonly List<double> rms = new List<double>();
+        int first, last;
+        bool heard;
+        internal bool Add(byte[] block)
+        {
+            if (block.Length != Block) throw new ArgumentException("Expected 100 ms PCM.");
+            for (int offset = 0; offset < Block; offset += Frame)
+            {
+                double sum = 0, power = 0;
+                for (int i = offset; i < offset + Frame; i += 2)
+                {
+                    double sample = BitConverter.ToInt16(block,i);
+                    sum += sample;
+                    power += sample * sample;
+                }
+                double mean = sum / (Frame / 2);
+                rms.Add(Math.Sqrt(Math.Max(0, power / (Frame / 2) - mean * mean)));
+            }
+            if (rms.Count < 20) return false;
+            var sorted = rms.ToArray();
+            Array.Sort(sorted);
+            double threshold = Math.Max(22, sorted[sorted.Length / 6] * 2.2);
+            first = -1;
+            int sustained = 0;
+            heard = false;
+            for (int i = 0; i < rms.Count; i++)
+            {
+                if (rms[i] >= threshold)
+                {
+                    if (first < 0) first = i;
+                    last = i;
+                    if (++sustained >= 4) heard = true;
+                }
+                else sustained = Math.Max(0, sustained - 1);
+            }
+            return heard && rms.Count - last - 1 >= 80;
+        }
+
+        internal byte[] Finish(byte[] pcm)
+        {
+            if (!heard) return null;
+            // Keep consonants and pauses, trim the long wait for speech, and
+            // boost soft utterances without clipping or amplifying by over 16x.
+            int start = Math.Max(0, first - 20) * Frame;
+            int end = Math.Min(pcm.Length, (last + 26) * Frame);
+            var output = new byte[Math.Max(32000, end - start)];
+            int peak = 1;
+            for (int i = start; i < end; i += 2)
+                peak = Math.Max(peak, Math.Abs((int)BitConverter.ToInt16(pcm,i)));
+            double gain = Math.Max(1, Math.Min(16, 18000.0 / peak));
+            for (int i = start; i < end; i += 2)
+            {
+                int value = (int)(BitConverter.ToInt16(pcm,i) * gain);
+                output[i-start] = (byte)value;
+                output[i-start+1] = (byte)(value >> 8);
+            }
+            return output;
+        }
+    }
+
     static byte[] Record(IProgress<int> levels, CancellationToken token)
     {
         var format = new Format { Type = 1, Channels = 1, Rate = 16000, BytesPerSecond = 32000, Align = 2, Bits = 16 };
@@ -232,11 +306,13 @@ public static class Whisper
             }
             token.ThrowIfCancellationRequested();
             Check(waveInStart(device));
+            if (levels != null) levels.Report(0);
             var watch = Stopwatch.StartNew();
             using (var audio = new MemoryStream())
             {
                 var chunk = new byte[Block];
-                int speech = 0, quiet = 0, index = 0;
+                var gate = new SpeechGate();
+                int index = 0;
                 while (watch.ElapsedMilliseconds < 12000 && index < 120)
                 {
                     token.ThrowIfCancellationRequested();
@@ -250,12 +326,12 @@ public static class Whisper
                     audio.Write(chunk, 0, Block);
                     int level = Level(chunk);
                     if (levels != null) levels.Report(level);
-                    if (level >= 4) { speech++; quiet = 0; }
-                    else quiet++;
-                    if (speech >= 2 && quiet >= 13) break;
+                    if (gate.Add(chunk)) break;
                 }
                 token.ThrowIfCancellationRequested();
-                return speech < 2 ? null : Wave(audio.ToArray());
+                byte[] pcm = gate.Finish(audio.ToArray());
+                if (pcm == null) throw new InvalidDataException("No clear speech detected. Check the default microphone and move closer, then try again.");
+                return Wave(pcm);
             }
         }
         finally
